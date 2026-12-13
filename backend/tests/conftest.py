@@ -1,0 +1,61 @@
+import os
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+# O main.py exige a chave ao ser importado; nos testes o Gemini é simulado.
+os.environ.setdefault("GEMINI_API_KEY", "chave-de-teste")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import main  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+APP_ORIGIN = "https://erik-breno.github.io"
+
+RESPOSTA_PADRAO = {
+    "nivel_risco": "ALTO",
+    "titulo_alerta": "Golpe do falso banco",
+    "sinais_alerta": ["Link suspeito", "Pedido de senha"],
+    "acao_recomendada": "Não clique no link e ligue para o seu banco.",
+    "texto_para_audio": "Cuidado, essa mensagem é golpe.",
+}
+
+
+class FakeModels:
+    """Substitui client.aio.models: registra as chamadas e devolve respostas programadas."""
+
+    def __init__(self):
+        self.calls = []
+        # Cada item: dict (resposta válida), str (texto JSON cru) ou Exception
+        self.responses = [dict(RESPOSTA_PADRAO)]
+
+    async def generate_content(self, model, contents, config):
+        self.calls.append({"model": model, "contents": contents, "config": config})
+        item = self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
+        if isinstance(item, Exception):
+            raise item
+        if isinstance(item, str):
+            return SimpleNamespace(parsed=None, text=item)
+        return SimpleNamespace(parsed=main.AnalyzeResponse(**item), text="")
+
+
+@pytest.fixture
+def fake_models(monkeypatch):
+    fake = FakeModels()
+    monkeypatch.setattr(main, "client", SimpleNamespace(aio=SimpleNamespace(models=fake)))
+    return fake
+
+
+@pytest.fixture(autouse=True)
+def estado_limpo(monkeypatch):
+    # Cada teste começa sem histórico de limite de pedidos e sem cache de áudio
+    monkeypatch.setattr(main, "rate_limiter", main.RateLimiter())
+    main.AUDIO_CACHE.clear()
+    yield
+    main.AUDIO_CACHE.clear()
+
+
+@pytest.fixture
+def client(fake_models):
+    return TestClient(main.app)

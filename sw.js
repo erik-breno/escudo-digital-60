@@ -1,4 +1,5 @@
-const CACHE_NAME = 'escudo-digital-v14';
+const CACHE_NAME = 'escudo-digital-v15';
+const FONT_CACHE = 'escudo-digital-fontes-v1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -20,7 +21,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== FONT_CACHE)
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
@@ -40,7 +45,29 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // API (/analisar, /falar), fontes e outros domínios: o navegador cuida normalmente
+
+  // Fonte de letra (Google Fonts): guarda uma cópia para o app ficar igual sem internet
+  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
+    event.respondWith(
+      caches.open(FONT_CACHE).then((cache) =>
+        cache.match(request).then((cached) => {
+          const network = fetch(request)
+            .then((response) => {
+              // Respostas "opacas" (status 0) também valem aqui: são poucos arquivos
+              if (response && (response.ok || response.type === 'opaque')) {
+                cache.put(request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached || Response.error());
+          return cached || network;
+        })
+      )
+    );
+    return;
+  }
+
+  // API (/analisar, /falar) e outros domínios: o navegador cuida normalmente
   if (url.origin !== self.location.origin) return;
 
   // Página (HTML): busca primeiro na internet, para sempre receber a versão nova.

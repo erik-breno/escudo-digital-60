@@ -712,6 +712,43 @@
 
     .detective-result { margin-top: 20px; }
 
+    .privacy-note {
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: calc(16px * var(--font-scale));
+      line-height: 1.45;
+    }
+
+    .privacy-note ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .privacy-note li { margin-bottom: 6px; }
+    .privacy-note li:last-child { margin-bottom: 0; }
+
+    .upload-preview-warning {
+      margin: 10px 0 0 0;
+      color: var(--text-main);
+      font-size: calc(16px * var(--font-scale));
+      font-weight: 600;
+    }
+
+    /* Aviso de "sem internet" logo abaixo da barra de acessibilidade */
+    .offline-banner {
+      background-color: var(--warning-bg);
+      color: var(--text-main);
+      border-bottom: 2px solid var(--warning);
+      padding: 10px 16px;
+      text-align: center;
+      font-weight: 700;
+      font-size: calc(16px * var(--font-scale));
+    }
+
     .tech-detail {
       color: var(--text-muted);
       font-size: 0.85em;
@@ -852,6 +889,10 @@
     </div>
   </header>
 
+  <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
+    📵 Sem internet. O Simulador e a Emergência continuam funcionando.
+  </div>
+
   <main class="container">
 
     <!-- TELA 1: INÍCIO -->
@@ -981,9 +1022,18 @@
 
     <!-- TELA 4: DETETIVE DE GOLPES (TEXTO + PRINT DE TELA) -->
     <section id="screen-detective" class="card hidden">
-      <span class="inst-tag">Inteligência Artificial • LGPD Segura</span>
+      <span class="inst-tag">Inteligência Artificial • Cuidado com seus dados</span>
       <h2>Detetive de Golpes</h2>
       <p>Envie um <strong>print (foto) da conversa</strong> ou cole o texto abaixo para verificar se é seguro:</p>
+
+      <div class="privacy-note">
+        <strong>🔒 Sobre seus dados:</strong>
+        <ul>
+          <li>No <strong>texto</strong>, o app esconde CPF, telefone, e-mail e números de conta antes de enviar.</li>
+          <li>O <strong>print</strong> é enviado como está para a Inteligência Artificial do Google (Gemini) fazer a análise. Antes de enviar, <strong>corte ou cubra</strong> seu nome, CPF, saldo e dados do banco.</li>
+          <li>O Escudo Digital não guarda suas mensagens nem seus prints.</li>
+        </ul>
+      </div>
 
       <input type="file" id="image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
       <button class="btn btn-primary" onclick="document.getElementById('image-input').click()">
@@ -993,6 +1043,7 @@
       <div id="image-preview-container" class="upload-preview hidden">
         <p class="upload-preview-title">✅ Print carregado com sucesso:</p>
         <img id="image-preview" src="" alt="Prévia do print selecionado" />
+        <p class="upload-preview-warning">⚠️ Confira a foto: se aparecer seu CPF, saldo ou senha, remova e envie um print cortado.</p>
         <button class="btn btn-secondary btn-compact" onclick="clearUploadedImage()">
           🗑️ Remover esta foto
         </button>
@@ -1480,6 +1531,12 @@
       const cachedUrl = audioBlobCache[cleanText];
       const streamUrl = `${API_BASE}/falar?text=${encodeURIComponent(cleanText)}`;
 
+      // Sem internet e sem áudio guardado: usa direto a voz do próprio celular
+      if (!cachedUrl && !navigator.onLine) {
+        fallbackBrowserSpeech(cleanText);
+        return;
+      }
+
       if (activeAudioBtn) {
         activeAudioBtn.innerText = cachedUrl ? "🔊 Falando..." : "⏳ Preparando voz...";
       }
@@ -1587,6 +1644,17 @@
       showScreen('screen-home');
     }
 
+    // Aviso de "sem internet": o Simulador e a Emergência funcionam offline
+    function updateOnlineStatus() {
+      document.getElementById('offline-banner').classList.toggle('hidden', navigator.onLine);
+      if (navigator.onLine && !serverAwake) {
+        wakeUpServer();
+      }
+    }
+
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
     window.addEventListener('popstate', (event) => {
       const target = (event.state && event.state.screen) || 'screen-home';
       showScreen(target, { fromHistory: true });
@@ -1600,8 +1668,11 @@
       }
       history.replaceState({ screen: 'screen-home' }, '');
       updateSimulatorHomeButton();
+      updateOnlineStatus();
 
-      wakeUpServer();
+      if (navigator.onLine) {
+        wakeUpServer();
+      }
       preloadSpeech(HOME_SPEECH);
     });
 
@@ -1831,6 +1902,17 @@
 
       if (!rawText && !uploadedImageBase64) {
         alert("Por favor, envie um print (foto) ou escreva uma mensagem antes de analisar.");
+        return;
+      }
+
+      if (!navigator.onLine) {
+        resultDiv.innerHTML = `
+          <div class="alert-box alert-warning">
+            <h3>📵 Você está sem internet</h3>
+            <p class="text-strong mb-0">O Detetive precisa de internet para analisar. Enquanto isso, <strong>não clique em links</strong> e não faça Pix. Na dúvida, ligue para seu banco ou para um familiar.</p>
+          </div>
+        `;
+        resultDiv.classList.remove('hidden');
         return;
       }
 

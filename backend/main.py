@@ -215,7 +215,9 @@ async def analisar_mensagem(req: AnalyzeRequest, request: Request):
             b64_data = req.image_base64
             if "," in b64_data:
                 b64_data = b64_data.split(",", 1)[1]
-            image_bytes = base64.b64decode(b64_data)
+            image_bytes = base64.b64decode(b64_data, validate=True)
+            if not image_bytes:
+                raise ValueError("imagem vazia")
             contents.append(
                 types.Part.from_bytes(
                     data=image_bytes,
