@@ -772,6 +772,21 @@
     .privacy-note li { margin-bottom: 6px; }
     .privacy-note li:last-child { margin-bottom: 0; }
 
+    .share-tip {
+      font-size: calc(16px * var(--font-scale));
+      color: var(--text-main);
+      margin: 0 0 8px 0;
+    }
+
+    .share-received {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+      background-color: var(--primary-light);
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
     .upload-preview-warning {
       margin: 10px 0 0 0;
       color: var(--text-main);
@@ -1067,6 +1082,8 @@
       <h2>Detetive de Golpes</h2>
       <p>Envie um <strong>print (foto) da conversa</strong> ou cole o texto abaixo para verificar se é seguro:</p>
 
+      <p id="share-received" class="share-received hidden" role="status"></p>
+
       <div class="privacy-note">
         <strong>🔒 Sobre seus dados:</strong>
         <ul>
@@ -1089,6 +1106,10 @@
           🗑️ Remover esta foto
         </button>
       </div>
+
+      <p class="share-tip" id="share-tip">
+        💡 <strong>Dica para Android:</strong> com o Escudo 60+ instalado na tela inicial, abra o print no WhatsApp ou na galeria, toque em <strong>Compartilhar</strong> e escolha <strong>Escudo 60+</strong>.
+      </p>
 
       <div class="divider">OU COLE O TEXTO</div>
 
@@ -1715,6 +1736,12 @@
         wakeUpServer();
       }
       preloadSpeech(HOME_SPEECH);
+      receiveSharedContent();
+
+      // O iPhone não permite que apps da web recebam compartilhamentos
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        document.getElementById('share-tip').classList.add('hidden');
+      }
     });
 
     // ==========================================
@@ -1868,7 +1895,12 @@
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
+      processImageFile(file);
+    }
 
+    // Reduz a foto (máx. 900 px de largura, JPEG) e mostra a prévia.
+    // Usada pela galeria e pelo menu "Compartilhar" do celular.
+    function processImageFile(file, onReady) {
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -1886,6 +1918,9 @@
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
+          // Fundo branco: partes transparentes não ficam pretas no JPEG
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
 
           uploadedImageMime = "image/jpeg";
@@ -1893,10 +1928,61 @@
 
           document.getElementById('image-preview').src = uploadedImageBase64;
           document.getElementById('image-preview-container').classList.remove('hidden');
+          if (onReady) onReady();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    // Abre o Detetive com o print/texto recebido pelo menu "Compartilhar".
+    // Não analisa sozinho: a pessoa confere a foto antes (pode ter dados pessoais).
+    async function receiveSharedContent() {
+      const params = new URLSearchParams(location.search);
+      if (!params.has('compartilhado')) return;
+
+      // Limpa o endereço para um recarregamento não repetir o processo
+      history.replaceState({ screen: 'screen-home' }, '', location.pathname);
+      showScreen('screen-detective');
+
+      let recebeuAlgo = false;
+      try {
+        const cache = await caches.open('escudo-digital-compartilhado');
+        // Mesma pasta usada pelo service worker (o "scope" do app)
+        const base = new URL('./', location.href).href;
+
+        const textoResp = await cache.match(new URL('compartilhado/texto', base).href);
+        if (textoResp) {
+          const { title, text, url } = await textoResp.json();
+          const juntos = [title, text, url].filter(Boolean).join('\n').trim();
+          if (juntos) {
+            document.getElementById('suspect-input').value = juntos;
+            recebeuAlgo = true;
+          }
+        }
+
+        const printResp = await cache.match(new URL('compartilhado/print', base).href);
+        if (printResp) {
+          const blob = await printResp.blob();
+          if (blob.size > 0) {
+            recebeuAlgo = true;
+            processImageFile(blob, () => {
+              document.getElementById('image-preview-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+          }
+        }
+
+        await cache.delete(new URL('compartilhado/texto', base).href);
+        await cache.delete(new URL('compartilhado/print', base).href);
+      } catch (_) {
+        // Sem acesso ao cache: a pessoa ainda pode escolher o print pela galeria
+      }
+
+      const aviso = document.getElementById('share-received');
+      aviso.textContent = recebeuAlgo
+        ? '📲 Recebemos o que você compartilhou. Confira e toque em "Analisar Agora".'
+        : '📲 Não conseguimos receber o que foi compartilhado. Escolha o print pela galeria ou cole o texto.';
+      aviso.classList.remove('hidden');
     }
 
     function clearUploadedImage() {

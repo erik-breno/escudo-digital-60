@@ -1,5 +1,6 @@
-const CACHE_NAME = 'escudo-digital-v15';
+const CACHE_NAME = 'escudo-digital-v16';
 const FONT_CACHE = 'escudo-digital-fontes-v1';
+const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -23,7 +24,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== CACHE_NAME && k !== FONT_CACHE)
+          .filter((k) => k !== CACHE_NAME && k !== FONT_CACHE && k !== SHARE_CACHE)
           .map((k) => caches.delete(k))
       )
     )
@@ -40,11 +41,49 @@ function putInCache(request, response) {
   return response;
 }
 
+// Recebe o print ou texto compartilhado pelo menu "Compartilhar" do celular
+// (ex.: WhatsApp → Compartilhar → Escudo 60+), guarda e abre o Detetive.
+async function receberCompartilhamento(request) {
+  const destino = new URL('./index.html?compartilhado=1', self.registration.scope).href;
+  try {
+    const form = await request.formData();
+    const cache = await caches.open(SHARE_CACHE);
+    const base = self.registration.scope;
+    await cache.delete(new URL('compartilhado/print', base).href);
+
+    const arquivo = form.get('print');
+    if (arquivo && typeof arquivo !== 'string' && arquivo.size > 0) {
+      await cache.put(
+        new URL('compartilhado/print', base).href,
+        new Response(arquivo, { headers: { 'Content-Type': arquivo.type || 'image/jpeg' } })
+      );
+    }
+
+    const texto = {
+      title: String(form.get('title') || ''),
+      text: String(form.get('text') || ''),
+      url: String(form.get('url') || ''),
+    };
+    await cache.put(
+      new URL('compartilhado/texto', base).href,
+      new Response(JSON.stringify(texto), { headers: { 'Content-Type': 'application/json' } })
+    );
+  } catch (_) {
+    // Se algo falhar, o app abre o Detetive mesmo assim
+  }
+  return Response.redirect(destino, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
+
+  if (request.method === 'POST' && url.href === new URL('./compartilhar', self.registration.scope).href) {
+    event.respondWith(receberCompartilhamento(request));
+    return;
+  }
+
+  if (request.method !== 'GET') return;
 
   // Fonte de letra (Google Fonts): guarda uma cópia para o app ficar igual sem internet
   if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
