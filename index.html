@@ -18,7 +18,7 @@
       --bg-page: #eef2f6;
       --bg-card: #ffffff;
       --text-main: #0f172a;
-      --text-muted: #475569;
+      --text-muted: #334155;
       --primary: #0b3b66;
       --primary-light: #e0f2fe;
       --primary-gradient: linear-gradient(135deg, #0b3b66 0%, #155e9e 100%);
@@ -37,7 +37,35 @@
       --font-scale: 1;
     }
 
+    /* Modo escuro automático (segue a configuração do celular).
+       O botão "Contraste" continua tendo prioridade. */
+    @media (prefers-color-scheme: dark) {
+      body:not(.high-contrast) {
+        --bg-page: #0b1220;
+        --bg-card: #131d2f;
+        --text-main: #f1f5f9;
+        --text-muted: #cbd5e1;
+        --primary: #7cc4fa;
+        --primary-light: #1c3654;
+        --primary-gradient: linear-gradient(135deg, #1d5a96 0%, #2a73b8 100%);
+        --accent-teal: #2dd4bf;
+        --success: #4ade80;
+        --success-bg: #0c2e1a;
+        --danger: #f87171;
+        --danger-bg: #3b1010;
+        --warning: #fbbf24;
+        --warning-bg: #3a2606;
+        --border-color: #334155;
+        --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+        --wa-header: #0b3d36;
+        --wa-bg: #0f172a;
+        --wa-bubble: #1e293b;
+        --dark-on-color: #0b1220;
+      }
+    }
+
     body.high-contrast {
+      --dark-on-color: #000000;
       --bg-page: #000000;
       --bg-card: #111111;
       --text-main: #ffffff;
@@ -169,7 +197,7 @@
 
     .inst-tag {
       display: inline-block;
-      font-size: calc(13px * var(--font-scale));
+      font-size: calc(14px * var(--font-scale));
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -286,9 +314,8 @@
 
     .action-desc {
       display: block;
-      font-size: calc(15px * var(--font-scale));
+      font-size: calc(16px * var(--font-scale));
       font-weight: 500;
-      opacity: 0.92;
       line-height: 1.3;
     }
 
@@ -351,7 +378,7 @@
 
     .btn-audio {
       background-color: var(--primary-light);
-      border-color: #bae6fd;
+      border-color: var(--primary-light);
       color: var(--primary);
       min-height: 54px;
       font-size: calc(17px * var(--font-scale));
@@ -380,7 +407,7 @@
     .progress-label {
       display: flex;
       justify-content: space-between;
-      font-size: calc(14px * var(--font-scale));
+      font-size: calc(15px * var(--font-scale));
       font-weight: 700;
       color: var(--primary);
       margin-bottom: 6px;
@@ -406,7 +433,7 @@
     }
 
     .phone-sim {
-      border: 2px solid #cbd5e1;
+      border: 2px solid var(--border-color);
       border-radius: 20px;
       overflow: hidden;
       margin: 18px 0;
@@ -461,7 +488,7 @@
     .wa-time {
       display: block;
       text-align: right;
-      font-size: calc(13px * var(--font-scale));
+      font-size: calc(14px * var(--font-scale));
       color: var(--text-muted);
       margin-top: 6px;
     }
@@ -557,7 +584,7 @@
       align-items: center;
       text-align: center;
       color: var(--text-muted);
-      font-size: calc(14px * var(--font-scale));
+      font-size: calc(15px * var(--font-scale));
       font-weight: 700;
       margin: 16px 0;
     }
@@ -608,6 +635,164 @@
       color: #ffffff;
     }
 
+    /* ---------- Classes que substituem estilos escritos direto no HTML ---------- */
+    .btn-compact { min-height: 48px; }
+    .btn-back { margin-top: 10px; }
+    .text-strong { color: var(--text-main); }
+    .mb-0 { margin-bottom: 0; }
+    .section-title { margin: 20px 0 12px 0; }
+    .list-title { margin-bottom: 8px; }
+    .restart-sim { margin-top: -4px; }
+
+    .wa-subsender {
+      font-size: 0.8em;
+      font-weight: 400;
+      opacity: 0.9;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .upload-preview {
+      margin-bottom: 16px;
+      text-align: center;
+      border: 2px dashed var(--primary);
+      padding: 14px;
+      border-radius: 16px;
+      background-color: var(--primary-light);
+    }
+
+    .upload-preview-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .upload-preview img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .upload-preview .btn {
+      margin-top: 12px;
+      background-color: var(--bg-card);
+    }
+
+    .detective-result { margin-top: 20px; }
+
+    .tech-detail {
+      color: var(--text-muted);
+      font-size: 0.85em;
+      margin-bottom: 0;
+    }
+
+    /* ---------- Telefones de emergência: cada serviço com sua cor ---------- */
+    .phone-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 72px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      border: 2px solid;
+      text-decoration: none;
+      color: var(--text-main);
+      background-color: var(--bg-card);
+    }
+
+    .phone-link:active { transform: scale(0.98); }
+
+    .phone-number {
+      min-width: 70px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: calc(24px * var(--font-scale));
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .phone-text { display: block; line-height: 1.3; }
+    .phone-name { display: block; font-weight: 800; }
+    .phone-desc { display: block; font-size: calc(16px * var(--font-scale)); color: var(--text-muted); }
+
+    .phone-police { border-color: var(--danger); background-color: var(--danger-bg); }
+    .phone-police .phone-number { background-color: var(--danger); }
+    .phone-inss { border-color: #0f766e; }
+    .phone-inss .phone-number { background-color: #0f766e; }
+    .phone-bc { border-color: #6d28d9; }
+    .phone-bc .phone-number { background-color: #6d28d9; }
+
+    body.high-contrast .phone-link { border-color: #facc15; background-color: #000000; }
+    body.high-contrast .phone-number { background-color: #facc15; color: #000000; }
+
+    /* ---------- Simulador: sinais destacados e placar ---------- */
+    .signals-box {
+      margin: 0 0 18px 0;
+      padding: 16px;
+      border-radius: 14px;
+      border: 2px dashed var(--danger);
+      background-color: var(--bg-page);
+    }
+
+    .signals-box p {
+      color: var(--text-main);
+      margin-bottom: 0;
+    }
+
+    mark.signal {
+      background-color: #fde047;
+      color: #000000;
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .score-box {
+      text-align: center;
+      padding: 20px;
+      margin-bottom: 18px;
+      border-radius: 16px;
+      border: 2px solid var(--primary);
+      background-color: var(--primary-light);
+    }
+
+    .score-number {
+      display: block;
+      font-size: calc(40px * var(--font-scale));
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .score-box p {
+      color: var(--text-main);
+      margin: 8px 0 0 0;
+    }
+
+    /* ---------- Ajustes do modo escuro em cores fixas ---------- */
+    @media (prefers-color-scheme: dark) {
+      body:not(.high-contrast) .step-num,
+      body:not(.high-contrast) .btn-call,
+      body:not(.high-contrast) .risk-badge,
+      body:not(.high-contrast) .phone-police .phone-number {
+        color: var(--dark-on-color);
+      }
+      body:not(.high-contrast) .action-card-danger .action-emoji {
+        background-color: var(--bg-card);
+      }
+      body:not(.high-contrast) .phone-inss { border-color: #2dd4bf; }
+      body:not(.high-contrast) .phone-bc { border-color: #a78bfa; }
+    }
+
     body.high-contrast .btn-share {
       background-color: #4ade80;
       color: #000000;
@@ -615,7 +800,7 @@
 
     footer {
       text-align: center;
-      font-size: calc(14px * var(--font-scale));
+      font-size: calc(15px * var(--font-scale));
       color: var(--text-muted);
       margin-top: 20px;
     }
@@ -662,10 +847,10 @@
         <span class="action-emoji">🛡️</span>
         <span>
           <span class="action-title">1. Simulador de Golpes</span>
-          <span class="action-desc" id="sim-home-desc">Pratique com 5 exemplos reais do WhatsApp e SMS</span>
+          <span class="action-desc" id="sim-home-desc">Pratique com 9 exemplos reais do WhatsApp e SMS</span>
         </span>
       </button>
-      <button class="btn btn-secondary hidden" id="btn-restart-sim" style="margin-top: -4px; min-height: 48px;" onclick="startSimulator(0)">
+      <button class="btn btn-secondary btn-compact restart-sim hidden" id="btn-restart-sim" onclick="startSimulator(0)">
         🔄 Recomeçar o treino do início
       </button>
 
@@ -690,7 +875,7 @@
     <section id="screen-sim" class="card hidden">
       <div class="progress-wrap">
         <div class="progress-label">
-          <span id="sim-progress">Cenário 1 de 5</span>
+          <span id="sim-progress">Cenário 1 de 9</span>
           <span>Treino Prático</span>
         </div>
         <div class="progress-track">
@@ -710,7 +895,7 @@
           <div class="wa-avatar" id="sim-avatar">?</div>
           <div>
             <div id="sim-sender">Número Desconhecido</div>
-            <div style="font-size: 0.8em; font-weight: 400; opacity: 0.9;" id="sim-subsender">online</div>
+            <div class="wa-subsender" id="sim-subsender">online</div>
           </div>
         </div>
         <div class="wa-body">
@@ -721,10 +906,10 @@
         </div>
       </div>
 
-      <p style="color: var(--text-main);"><strong>O que você faria nessa situação?</strong></p>
+      <p class="text-strong"><strong>O que você faria nessa situação?</strong></p>
       <div id="sim-options"></div>
 
-      <button class="btn btn-secondary" style="margin-top: 8px;" onclick="goHome()">
+      <button class="btn btn-secondary btn-back" onclick="goHome()">
         ⬅️ Voltar ao Início
       </button>
     </section>
@@ -733,18 +918,33 @@
     <section id="screen-feedback" class="card hidden">
       <div id="feedback-box" class="alert-box">
         <h2 id="feedback-heading">Resultado</h2>
-        <p id="feedback-summary" style="color: var(--text-main); margin-bottom: 0;">Explicação principal.</p>
+        <p id="feedback-summary" class="text-strong mb-0">Explicação principal.</p>
       </div>
 
-      <h3 style="margin-bottom: 8px;">Sinais de alerta para lembrar:</h3>
+      <div id="feedback-signals" class="signals-box hidden">
+        <h3 class="list-title">🔍 Veja os sinais de golpe na mensagem:</h3>
+        <p id="feedback-signals-text"></p>
+      </div>
+
+      <h3 class="list-title">Sinais de alerta para lembrar:</h3>
       <ul class="checklist" id="feedback-tips"></ul>
 
       <button class="btn btn-audio" onclick="speakFeedback(this)">
         🔊 Ouvir explicação
       </button>
 
+      <div id="score-box" class="score-box hidden">
+        <h3>🏁 Fim do treino!</h3>
+        <span class="score-number" id="score-number"></span>
+        <p id="score-message"></p>
+      </div>
+
       <button class="btn btn-primary" id="btn-next-scenario" onclick="nextScenario()">
         ➡️ Próximo Treino
+      </button>
+
+      <button class="btn btn-primary hidden" id="btn-restart-training" onclick="startSimulator(0)">
+        🔄 Treinar de novo
       </button>
 
       <button class="btn btn-secondary" onclick="goHome()">
@@ -759,14 +959,14 @@
       <p>Envie um <strong>print (foto) da conversa</strong> ou cole o texto abaixo para verificar se é seguro:</p>
 
       <input type="file" id="image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-      <button class="btn btn-primary" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);" onclick="document.getElementById('image-input').click()">
+      <button class="btn btn-primary" onclick="document.getElementById('image-input').click()">
         📷 Escolher Print (Foto) da Galeria
       </button>
 
-      <div id="image-preview-container" class="hidden" style="margin-bottom: 16px; text-align: center; border: 2px dashed var(--primary); padding: 14px; border-radius: 16px; background-color: var(--primary-light);">
-        <p style="font-weight: 700; color: var(--primary); margin-bottom: 10px;">✅ Print carregado com sucesso:</p>
-        <img id="image-preview" src="" alt="Prévia do print selecionado" style="max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid var(--border-color);" />
-        <button class="btn btn-secondary" style="margin-top: 12px; min-height: 48px; background-color: var(--bg-card);" onclick="clearUploadedImage()">
+      <div id="image-preview-container" class="upload-preview hidden">
+        <p class="upload-preview-title">✅ Print carregado com sucesso:</p>
+        <img id="image-preview" src="" alt="Prévia do print selecionado" />
+        <button class="btn btn-secondary btn-compact" onclick="clearUploadedImage()">
           🗑️ Remover esta foto
         </button>
       </div>
@@ -777,7 +977,7 @@
         📋 Testar com um exemplo de golpe
       </button>
 
-      <label for="suspect-input" style="display:block; font-weight:700; margin-bottom:8px;">
+      <label for="suspect-input" class="field-label">
         Texto da mensagem (opcional se enviou foto):
       </label>
       <textarea id="suspect-input" placeholder="Cole aqui a mensagem que você recebeu..."></textarea>
@@ -786,9 +986,9 @@
         🔎 Analisar Agora
       </button>
 
-      <div id="detective-result" class="hidden" style="margin-top: 20px;" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="detective-result" class="detective-result hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-      <button class="btn btn-secondary" style="margin-top: 10px;" onclick="goHome()">
+      <button class="btn btn-secondary btn-back" onclick="goHome()">
         ⬅️ Voltar ao Início
       </button>
     </section>
@@ -827,21 +1027,33 @@
         </div>
       </div>
 
-      <h3 style="margin: 20px 0 12px 0;">Telefones Oficiais Gratuitos:</h3>
+      <h3 class="section-title">Telefones Oficiais Gratuitos:</h3>
 
-      <a href="tel:190" class="btn btn-call">
-        🚓 Ligar 190 — Polícia Militar
+      <a href="tel:190" class="phone-link phone-police" aria-label="Ligar 190, Polícia Militar">
+        <span class="phone-number">190</span>
+        <span class="phone-text">
+          <span class="phone-name">🚓 Polícia Militar</span>
+          <span class="phone-desc">Golpe acontecendo agora ou ameaça</span>
+        </span>
       </a>
 
-      <a href="tel:135" class="btn btn-primary">
-        🏛️ Ligar 135 — Central Oficial do INSS
+      <a href="tel:135" class="phone-link phone-inss" aria-label="Ligar 135, Central do INSS">
+        <span class="phone-number">135</span>
+        <span class="phone-text">
+          <span class="phone-name">🏛️ Central do INSS</span>
+          <span class="phone-desc">Dúvidas sobre aposentadoria e benefícios</span>
+        </span>
       </a>
 
-      <a href="tel:145" class="btn btn-primary">
-        🏦 Ligar 145 — Banco Central do Brasil
+      <a href="tel:145" class="phone-link phone-bc" aria-label="Ligar 145, Banco Central do Brasil">
+        <span class="phone-number">145</span>
+        <span class="phone-text">
+          <span class="phone-name">🏦 Banco Central</span>
+          <span class="phone-desc">Reclamações sobre bancos e Pix</span>
+        </span>
       </a>
 
-      <button class="btn btn-secondary" style="margin-top: 10px;" onclick="goHome()">
+      <button class="btn btn-secondary btn-back" onclick="goHome()">
         ⬅️ Voltar ao Início
       </button>
     </section>
@@ -853,7 +1065,7 @@
 
   <script>
     // ==========================================
-    // 1. DADOS DOS 5 CENÁRIOS DO SIMULADOR
+    // 1. DADOS DOS CENÁRIOS DO SIMULADOR
     // ==========================================
     const scenarios = [
       {
@@ -883,6 +1095,7 @@
             resultSummary: "Mesmo aparecendo o nome de um desconhecido no Pix, o golpista dirá que é a conta de um 'amigo' ou 'fornecedor'. Nunca transfira sem ligar antes."
           }
         ],
+        highlights: ["estou usando esse número novo provisório", "urgente", "Pix de R$ 850,00 para um amigo meu"],
         tips: [
           "Desconfie sempre de números novos pedindo dinheiro com muita pressa.",
           "Ligue para o número antigo do familiar antes de fazer qualquer Pix.",
@@ -910,6 +1123,7 @@
             resultSummary: "Sites oficiais do governo brasileiro sempre terminam em '.gov.br'. Nunca clique em links recebidos por mensagem."
           }
         ],
+        highlights: ["Seu beneficio sera suspenso em 24h", "http://gov-prova-vida-segura.com"],
         tips: [
           "O INSS não manda links por SMS ou WhatsApp para fazer Prova de Vida.",
           "Sites verdadeiros do governo terminam sempre em .gov.br.",
@@ -937,6 +1151,7 @@
             resultSummary: "Ao ligar pelo número oficial impresso no verso do cartão (usando outro telefone se possível), você fala direto com o banco verdadeiro."
           }
         ],
+        highlights: ["baixe nosso aplicativo de proteção", "http://suporte-seguro-app.net", "informe sua senha de 4 dígitos"],
         tips: [
           "Bancos nunca pedem sua senha nem pedem para instalar aplicativos por link.",
           "Verifique se o perfil tem o selo azul oficial; na dúvida, ignore a mensagem.",
@@ -964,6 +1179,7 @@
             resultSummary: "Se o dinheiro realmente caiu na sua conta, a devolução deve ser feita apenas pela função 'Devolver' do próprio banco, que manda de volta para a mesma conta de origem."
           }
         ],
+        highlights: ["Pix de R$ 400,00 errado", "é o dinheiro do remédio da minha mãe", "devolver para essa outra chave Pix"],
         tips: [
           "Nunca devolva um Pix para uma chave diferente de quem enviou.",
           "Confira primeiro no aplicativo do seu banco se o dinheiro realmente entrou.",
@@ -991,10 +1207,123 @@
             resultSummary: "Desconfie sempre de dinheiro fácil ou prêmios de sorteios dos quais você nunca participou."
           }
         ],
+        highlights: ["Seu CPF foi sorteado", "pague apenas a taxa de emissão de R$ 39,90", "http://resgate-premio-oficial.com"],
         tips: [
           "Ninguém ganha prêmios em dinheiro sem ter participado de um sorteio oficial.",
           "Nunca pague taxas via Pix para 'liberar' prêmios ou benefícios.",
           "Desconfie de mensagens com rótulo 'Encaminhada' no WhatsApp."
+        ]
+      },
+      {
+        title: "Cenário 6: Encomenda retida com taxa",
+        context: "Você recebeu um SMS dizendo que uma encomenda sua está parada e precisa pagar uma pequena taxa para ela ser entregue.",
+        avatar: "📦",
+        sender: "RASTREIO (SMS)",
+        subsender: "Mensagem de texto",
+        message: "Sua encomenda esta retida no centro de distribuicao por falta de pagamento da taxa de reenvio de R$ 12,90. Regularize hoje ou ela sera devolvida: http://rastreio-entrega-taxa.com",
+        options: [
+          {
+            text: "Pagar a taxa pelo link, afinal é um valor pequeno",
+            isSafe: false,
+            resultTitle: "⚠️ Atenção! É o Golpe da Falsa Entrega",
+            resultSummary: "O site falso rouba os dados do seu cartão. Depois da 'taxa pequena', os golpistas fazem compras grandes no seu nome."
+          },
+          {
+            text: "Não clicar e conferir a entrega no aplicativo ou site da loja onde comprei",
+            isSafe: true,
+            resultTitle: "✅ Muito bem! Você evitou o golpe!",
+            resultSummary: "Acompanhe sempre a entrega pelo aplicativo ou site da loja, digitando o endereço você mesmo. Se você não comprou nada, é golpe com certeza."
+          }
+        ],
+        highlights: ["retida", "taxa de reenvio de R$ 12,90", "Regularize hoje ou ela sera devolvida", "http://rastreio-entrega-taxa.com"],
+        tips: [
+          "Desconfie de taxas para liberar encomendas, principalmente se você não comprou nada.",
+          "Nunca pague nada por links recebidos em SMS ou WhatsApp.",
+          "Confira a entrega no aplicativo ou site oficial da loja."
+        ]
+      },
+      {
+        title: "Cenário 7: Boleto com desconto",
+        context: "Você recebeu no WhatsApp um boleto da sua conta de luz com um grande desconto para pagar hoje.",
+        avatar: "💡",
+        sender: "Atendimento Contas",
+        subsender: "Conta comercial sem selo",
+        message: "Ola! Sua fatura de energia esta com 40% de desconto pagando ate hoje. Segue o boleto atualizado em PDF. Apos o vencimento o desconto sera cancelado.",
+        options: [
+          {
+            text: "Pagar o boleto da mensagem para aproveitar o desconto",
+            isSafe: false,
+            resultTitle: "⚠️ Cuidado! É o Golpe do Boleto Falso",
+            resultSummary: "O boleto parece verdadeiro, mas o dinheiro vai para a conta do golpista e a sua conta de luz continua sem pagar."
+          },
+          {
+            text: "Pegar a segunda via no aplicativo oficial da empresa de energia",
+            isSafe: true,
+            resultTitle: "✅ Perfeito! Atitude segura!",
+            resultSummary: "Pegue boletos sempre no aplicativo ou site oficial. Na hora de pagar, confira se o nome do beneficiário é mesmo o da empresa."
+          }
+        ],
+        highlights: ["40% de desconto", "pagando ate hoje", "boleto atualizado"],
+        tips: [
+          "Empresas não oferecem grandes descontos por WhatsApp com prazo de horas.",
+          "Antes de pagar, confira o nome do beneficiário que aparece no aplicativo do banco.",
+          "Pegue a segunda via só no aplicativo ou site oficial da empresa."
+        ]
+      },
+      {
+        title: "Cenário 8: Pedido do código do WhatsApp",
+        context: "Uma pessoa diz ser de uma pesquisa do posto de saúde e pede o código que acabou de chegar por SMS no seu celular.",
+        avatar: "🏥",
+        sender: "+55 (93) 99210-3344",
+        subsender: "Número desconhecido",
+        message: "Ola, bom dia! Aqui e da pesquisa de satisfacao do posto de saude. Para confirmar seu cadastro, enviamos um codigo de 6 digitos por SMS. Pode me falar o codigo, por favor? E rapidinho!",
+        options: [
+          {
+            text: "Passar o código, já que é só uma pesquisa",
+            isSafe: false,
+            resultTitle: "⚠️ Perigo! É o Golpe da Clonagem do WhatsApp",
+            resultSummary: "Esse código é a chave do seu WhatsApp. Com ele, o golpista entra na sua conta e pede dinheiro aos seus familiares fingindo ser você."
+          },
+          {
+            text: "Não passar o código e ativar a verificação em duas etapas no WhatsApp",
+            isSafe: true,
+            resultTitle: "✅ Excelente! Seu WhatsApp está protegido!",
+            resultSummary: "Nunca passe códigos que chegam por SMS. A verificação em duas etapas cria uma senha extra que impede a clonagem."
+          }
+        ],
+        highlights: ["enviamos um codigo de 6 digitos por SMS", "Pode me falar o codigo", "E rapidinho!"],
+        tips: [
+          "Nunca passe para ninguém códigos que chegam por SMS.",
+          "Ative a verificação em duas etapas nas configurações do WhatsApp.",
+          "Se o WhatsApp for clonado, avise a família por outro meio na hora."
+        ]
+      },
+      {
+        title: "Cenário 9: Empréstimo liberado no benefício",
+        context: "Você recebeu uma mensagem dizendo que existe um empréstimo consignado já liberado para você, sem ter pedido nada.",
+        avatar: "💰",
+        sender: "Credito Consignado",
+        subsender: "Mensagem encaminhada",
+        message: "Sr(a)., consta um valor de R$ 5.300,00 de emprestimo consignado liberado em seu beneficio. Para receber hoje, envie uma foto do seu documento e uma selfie segurando ele.",
+        options: [
+          {
+            text: "Mandar a foto do documento e a selfie para receber o dinheiro",
+            isSafe: false,
+            resultTitle: "⚠️ Atenção! É o Golpe do Falso Empréstimo",
+            resultSummary: "Com seu documento e sua selfie, os golpistas fazem empréstimos de verdade no seu nome, e as parcelas são descontadas da sua aposentadoria."
+          },
+          {
+            text: "Não mandar nada e conferir no aplicativo Meu INSS ou no meu banco",
+            isSafe: true,
+            resultTitle: "✅ Muito bem! Você protegeu sua aposentadoria!",
+            resultSummary: "Ninguém libera empréstimo sem você pedir. No aplicativo Meu INSS você confere todos os empréstimos feitos no seu benefício."
+          }
+        ],
+        highlights: ["R$ 5.300,00", "liberado em seu beneficio", "envie uma foto do seu documento e uma selfie"],
+        tips: [
+          "Empréstimo de verdade só acontece quando você pede.",
+          "Nunca envie foto de documento ou selfie para desconhecidos.",
+          "Confira os empréstimos no seu benefício pelo aplicativo Meu INSS ou pelo 135."
         ]
       }
     ];
@@ -1272,7 +1601,8 @@
 
     function startSimulator(idx) {
       currentScenarioIdx = idx;
-      saveState({ scenarioIdx: idx });
+      // Começar do cenário 1 inicia uma nova rodada: zera o placar
+      saveState(idx === 0 ? { scenarioIdx: 0, answers: {} } : { scenarioIdx: idx });
       const sc = scenarios[idx];
 
       document.getElementById('sim-progress').innerText = `Cenário ${idx + 1} de ${scenarios.length}`;
@@ -1315,19 +1645,67 @@
         tipsList.appendChild(li);
       });
 
-      const nextBtn = document.getElementById('btn-next-scenario');
-      if (currentScenarioIdx + 1 < scenarios.length) {
-        nextBtn.classList.remove('hidden');
-      } else {
-        nextBtn.classList.add('hidden');
-      }
+      renderHighlightedMessage(scenario);
+
+      // Guarda a resposta deste cenário para o placar final
+      const answers = { ...(loadState().answers || {}), [currentScenarioIdx]: !!option.isSafe };
 
       // Respondeu: da próxima vez continua no cenário seguinte (ou recomeça ao terminar todos)
       const nextIdx = currentScenarioIdx + 1;
-      saveState({ scenarioIdx: nextIdx < scenarios.length ? nextIdx : 0 });
+      const isLast = nextIdx >= scenarios.length;
+      saveState({ scenarioIdx: isLast ? 0 : nextIdx, answers });
 
-      lastFeedbackSpeech = `${option.resultTitle}. ${option.resultSummary}. Sinais de alerta: ${scenario.tips.join(". ")}`;
+      document.getElementById('btn-next-scenario').classList.toggle('hidden', isLast);
+      document.getElementById('btn-restart-training').classList.toggle('hidden', !isLast);
+      const scoreBox = document.getElementById('score-box');
+      scoreBox.classList.toggle('hidden', !isLast);
+      let scoreSpeech = '';
+      if (isLast) {
+        const correct = Object.values(answers).filter(Boolean).length;
+        const total = scenarios.length;
+        let message;
+        if (correct === total) {
+          message = 'Parabéns! Você acertou todos. Você está pronto para se proteger e pode ensinar sua família!';
+        } else if (correct >= total * 0.7) {
+          message = 'Muito bem! Você está atento aos golpes. Revise os cenários que errou para ficar ainda mais seguro.';
+        } else {
+          message = 'Bom começo! Os golpistas são espertos. Treine de novo: cada vez você vai reconhecer mais sinais.';
+        }
+        document.getElementById('score-number').textContent = `Você acertou ${correct} de ${total}`;
+        document.getElementById('score-message').textContent = message;
+        scoreSpeech = ` Fim do treino. Você acertou ${correct} de ${total}. ${message}`;
+      }
+
+      lastFeedbackSpeech = `${option.resultTitle}. ${option.resultSummary}. Sinais de alerta: ${scenario.tips.join(". ")}.${scoreSpeech}`;
       showScreen('screen-feedback');
+    }
+
+    // Mostra a mensagem do cenário com os trechos de golpe marcados em amarelo.
+    // Montado com nós de texto (sem innerHTML).
+    function renderHighlightedMessage(scenario) {
+      const box = document.getElementById('feedback-signals');
+      const target = document.getElementById('feedback-signals-text');
+      const highlights = (scenario.highlights || []).filter(Boolean);
+      if (!highlights.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      const escaped = highlights
+        .slice()
+        .sort((a, b) => b.length - a.length)
+        .map(h => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const regex = new RegExp(`(${escaped.join('|')})`, 'g');
+      const nodes = scenario.message.split(regex).filter(part => part !== '').map(part => {
+        if (highlights.includes(part)) {
+          const mark = document.createElement('mark');
+          mark.className = 'signal';
+          mark.textContent = part;
+          return mark;
+        }
+        return document.createTextNode(part);
+      });
+      target.replaceChildren(...nodes);
+      box.classList.remove('hidden');
     }
 
     function nextScenario() {
@@ -1415,7 +1793,7 @@
       resultDiv.innerHTML = `
         <div class="alert-box alert-warning">
           <h3>⏳ Analisando ${uploadedImageBase64 ? 'o print' : 'a mensagem'} com Inteligência Artificial...</h3>
-          <p style="color: var(--text-main); margin-bottom: 0;">Aguarde alguns segundos.</p>
+          <p class="text-strong mb-0">Aguarde alguns segundos.</p>
         </div>
       `;
       resultDiv.classList.remove('hidden');
@@ -1482,7 +1860,7 @@
         box.appendChild(list);
 
         const action = document.createElement('p');
-        action.style.color = 'var(--text-main)';
+        action.className = 'text-strong';
         const actionLabel = document.createElement('strong');
         actionLabel.textContent = 'O que fazer agora: ';
         action.appendChild(actionLabel);
@@ -1518,8 +1896,8 @@
         resultDiv.innerHTML = `
           <div class="alert-box alert-warning">
             <h3>⚠️ Sem conexão com a Inteligência Artificial</h3>
-            <p style="color: var(--text-main); margin-bottom: 6px;"></p>
-            <p style="color: var(--text-muted); font-size: 0.8em; margin-bottom: 0;"></p>
+            <p class="text-strong"></p>
+            <p class="tech-detail"></p>
           </div>
         `;
         const [msgP, detailP] = resultDiv.querySelectorAll('p');
