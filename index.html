@@ -1279,7 +1279,10 @@
 
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
-          throw new Error(errData.detail || `Erro ${response.status} no servidor`);
+          const detail = typeof errData.detail === 'string' ? errData.detail : '';
+          const err = new Error(detail || `Erro ${response.status} no servidor`);
+          err.status = response.status;
+          throw err;
         }
 
         const data = await response.json();
@@ -1296,28 +1299,56 @@
           icon = "⚠️";
         }
 
-        const safeSpeech = data.texto_para_audio.replace(/'/g, "");
+        // Monta o resultado com textContent: o conteúdo vindo da IA (que pode repetir
+        // trechos da mensagem do golpista) nunca é interpretado como HTML.
+        const box = document.createElement('div');
+        box.className = `alert-box ${boxClass}`;
 
-        resultDiv.innerHTML = `
-          <div class="alert-box ${boxClass}">
-            <h3>${icon} ${data.titulo_alerta}</h3>
-            <ul class="checklist">
-              ${data.sinais_alerta.map(s => `<li>${s}</li>`).join('')}
-            </ul>
-            <p style="color: var(--text-main);"><strong>O que fazer agora:</strong> ${data.acao_recomendada}</p>
-            <button class="btn btn-audio" onclick="speakText('${safeSpeech}', this)">
-              🔊 Ouvir explicação em voz alta
-            </button>
-          </div>
-        `;
+        const title = document.createElement('h3');
+        title.textContent = `${icon} ${String(data.titulo_alerta || '')}`;
+        box.appendChild(title);
+
+        const list = document.createElement('ul');
+        list.className = 'checklist';
+        (Array.isArray(data.sinais_alerta) ? data.sinais_alerta : []).forEach(s => {
+          const li = document.createElement('li');
+          li.textContent = String(s);
+          list.appendChild(li);
+        });
+        box.appendChild(list);
+
+        const action = document.createElement('p');
+        action.style.color = 'var(--text-main)';
+        const actionLabel = document.createElement('strong');
+        actionLabel.textContent = 'O que fazer agora: ';
+        action.appendChild(actionLabel);
+        action.appendChild(document.createTextNode(String(data.acao_recomendada || '')));
+        box.appendChild(action);
+
+        const audioBtn = document.createElement('button');
+        audioBtn.className = 'btn btn-audio';
+        audioBtn.textContent = '🔊 Ouvir explicação em voz alta';
+        const speech = String(data.texto_para_audio || '');
+        audioBtn.addEventListener('click', () => speakText(speech, audioBtn));
+        box.appendChild(audioBtn);
+
+        resultDiv.replaceChildren(box);
       } catch (error) {
         resultDiv.innerHTML = `
           <div class="alert-box alert-warning">
             <h3>⚠️ Sem conexão com a Inteligência Artificial</h3>
-            <p style="color: var(--text-main); margin-bottom: 6px;">Não foi possível conectar ao servidor agora. Na dúvida, <strong>nunca clique em links</strong> e ligue diretamente para seu banco ou familiar.</p>
-            <p style="color: var(--text-muted); font-size: 0.8em; margin-bottom: 0;">Detalhe técnico: ${error.message}</p>
+            <p style="color: var(--text-main); margin-bottom: 6px;"></p>
+            <p style="color: var(--text-muted); font-size: 0.8em; margin-bottom: 0;"></p>
           </div>
         `;
+        const [msgP, detailP] = resultDiv.querySelectorAll('p');
+        if (error.status === 429) {
+          resultDiv.querySelector('h3').textContent = '⏳ Muitas análises seguidas';
+          msgP.textContent = 'Aguarde um minuto e tente de novo. Enquanto isso, não clique em links da mensagem.';
+        } else {
+          msgP.innerHTML = 'Não foi possível conectar ao servidor agora. Na dúvida, <strong>nunca clique em links</strong> e ligue diretamente para seu banco ou familiar.';
+        }
+        detailP.textContent = `Detalhe técnico: ${error.message}`;
       }
     }
 

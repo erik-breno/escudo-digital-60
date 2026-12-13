@@ -3,16 +3,17 @@ import re
 import io
 import json
 import base64
+import time
 import asyncio
-from collections import OrderedDict
+from collections import OrderedDict, deque
 import edge_tts
 from starlette.concurrency import run_in_threadpool
 from gtts import gTTS
 from typing import Optional, List
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from fastapi.responses import StreamingResponse, JSONResponse
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -31,12 +32,103 @@ app = FastAPI(
     version="2.5.0"
 )
 
+# ---------------------------------------------------------------------------
+# Proteção contra abuso (protege a cota da chave do Gemini)
+# ---------------------------------------------------------------------------
+
+# Sites autorizados a chamar a API pelo navegador. Pode ser sobrescrito no
+# Render pela variável ALLOWED_ORIGINS (lista separada por vírgulas).
+DEFAULT_ORIGINS = (
+    "https://erik-breno.github.io,"
+    "https://breno-max-lab.github.io,"
+    "http://localhost:8000,http://127.0.0.1:8000,"
+    "http://localhost:5500,http://127.0.0.1:5500"
+)
+ALLOWED_ORIGINS = [
+    o.strip().rstrip("/")
+    for o in os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",")
+    if o.strip()
+]
+
+MAX_BODY_BYTES = 4 * 1024 * 1024        # corpo da requisição de /analisar
+MAX_IMAGE_B64_CHARS = 3_000_000         # ~2,2 MB de imagem (o app envia ~150 KB)
+MAX_TEXT_CHARS = 5000
+ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
+
+# (máximo de pedidos, janela em segundos)
+RATE_LIMITS = {
+    "analisar": [(6, 60), (40, 3600)],   # por IP
+    "falar": [(30, 60)],                 # por IP
+}
+GLOBAL_ANALYZE_LIMIT = (60, 60)          # todos os usuários juntos: teto de custo
+
+
+class RateLimiter:
+    """Limitador simples em memória (janela deslizante). Suficiente para 1 instância."""
+
+    def __init__(self):
+        self._hits: dict = {}
+        self._calls = 0
+
+    def allow(self, key: str, limits) -> bool:
+        now = time.monotonic()
+        hits = self._hits.setdefault(key, deque())
+        longest = max(w for _, w in limits)
+        while hits and now - hits[0] > longest:
+            hits.popleft()
+        for max_hits, window in limits:
+            recent = sum(1 for t in hits if now - t <= window)
+            if recent >= max_hits:
+                return False
+        hits.append(now)
+        self._calls += 1
+        if self._calls % 1000 == 0:
+            self._cleanup(now)
+        return True
+
+    def _cleanup(self, now: float) -> None:
+        for k in [k for k, h in self._hits.items() if not h or now - h[-1] > 3600]:
+            del self._hits[k]
+
+
+rate_limiter = RateLimiter()
+
+
+def client_ip(request: Request) -> str:
+    # No Render a requisição passa por proxy: o IP real vem no X-Forwarded-For.
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "desconhecido"
+
+
+def check_rate_limit(request: Request, endpoint: str) -> None:
+    ip = client_ip(request)
+    if not rate_limiter.allow(f"{endpoint}:{ip}", RATE_LIMITS[endpoint]):
+        raise HTTPException(
+            status_code=429,
+            detail="Muitas solicitações seguidas. Aguarde um minuto e tente novamente.",
+            headers={"Retry-After": "60"},
+        )
+
+
+@app.middleware("http")
+async def limit_body_size(request: Request, call_next):
+    if request.method == "POST":
+        length = request.headers.get("content-length")
+        if length is None or not length.isdigit():
+            return JSONResponse(status_code=411, content={"detail": "Tamanho da requisição não informado."})
+        if int(length) > MAX_BODY_BYTES:
+            return JSONResponse(status_code=413, content={"detail": "Arquivo muito grande. Envie um print menor."})
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -51,8 +143,8 @@ def sanitize_pii(text: str) -> str:
 
 
 class AnalyzeRequest(BaseModel):
-    text: Optional[str] = ""
-    image_base64: Optional[str] = None
+    text: Optional[str] = Field(default="", max_length=MAX_TEXT_CHARS)
+    image_base64: Optional[str] = Field(default=None, max_length=MAX_IMAGE_B64_CHARS)
     mime_type: Optional[str] = "image/jpeg"
 
 
@@ -94,12 +186,24 @@ def health_check():
 
 
 @app.post("/analisar", response_model=AnalyzeResponse)
-async def analisar_mensagem(req: AnalyzeRequest):
+async def analisar_mensagem(req: AnalyzeRequest, request: Request):
+    check_rate_limit(request, "analisar")
+
     clean_text = sanitize_pii(req.text or "")
     has_image = bool(req.image_base64)
 
     if not clean_text.strip() and not has_image:
         raise HTTPException(status_code=400, detail="Envie um texto ou uma imagem para análise.")
+
+    if has_image and (req.mime_type or "image/jpeg") not in ALLOWED_IMAGE_MIMES:
+        raise HTTPException(status_code=400, detail="Formato de imagem não suportado. Envie JPG, PNG ou WEBP.")
+
+    if not rate_limiter.allow("analisar:global", [GLOBAL_ANALYZE_LIMIT]):
+        raise HTTPException(
+            status_code=429,
+            detail="O serviço está com muitos acessos agora. Tente novamente em um minuto.",
+            headers={"Retry-After": "60"},
+        )
 
     contents = []
 
@@ -178,13 +282,16 @@ def _gtts_bytes(texto: str) -> bytes:
 
 
 @app.get("/falar")
-async def gerar_audio_stream(text: str = Query(..., min_length=1, max_length=1500)):
+async def gerar_audio_stream(request: Request, text: str = Query(..., min_length=1, max_length=1500)):
     texto_limpo = text.strip()
 
     cached = AUDIO_CACHE.get(texto_limpo)
     if cached is not None:
         AUDIO_CACHE.move_to_end(texto_limpo)
         return StreamingResponse(io.BytesIO(cached), media_type="audio/mpeg", headers=AUDIO_HEADERS)
+
+    # Só conta no limite quando precisa gerar áudio novo (cache não custa nada)
+    check_rate_limit(request, "falar")
 
     # 1ª Tentativa: Voz Neural Francisca (Microsoft Edge Neural), enviada em streaming:
     # o navegador começa a tocar assim que chega o primeiro pedaço de áudio.
