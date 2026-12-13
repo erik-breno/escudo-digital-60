@@ -562,6 +562,82 @@
       margin-bottom: 10px;
     }
 
+    .text-input {
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 16px;
+      font-size: calc(18px * var(--font-scale));
+      font-family: inherit;
+      border-radius: 14px;
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .input-tools {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-tools .btn {
+      margin-bottom: 0;
+      min-height: 54px;
+    }
+
+    .btn-listening {
+      background-color: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--text-main);
+    }
+
+    .input-hint {
+      font-size: calc(16px * var(--font-scale));
+      color: var(--text-main);
+      margin: -4px 0 14px 0;
+    }
+
+    .trusted-box {
+      margin: 20px 0;
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px solid var(--primary);
+      background-color: var(--primary-light);
+    }
+
+    .trusted-box h3 { margin-bottom: 6px; }
+
+    .trusted-box p {
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .trusted-box .btn { margin-bottom: 10px; }
+    .trusted-box .btn:last-child { margin-bottom: 0; }
+
+    .form-error {
+      color: var(--danger);
+      font-weight: 700;
+      margin: -6px 0 12px 0;
+    }
+
+    .btn-trusted {
+      background-color: var(--accent-teal);
+      color: #ffffff;
+    }
+
+    body.high-contrast .btn-trusted {
+      background-color: #facc15;
+      color: #000000;
+    }
+
     textarea {
       width: 100%;
       min-height: 120px;
@@ -1089,6 +1165,7 @@
         <ul>
           <li>No <strong>texto</strong>, o app esconde CPF, telefone, e-mail e números de conta antes de enviar.</li>
           <li>O <strong>print</strong> é enviado como está para a Inteligência Artificial do Google (Gemini) fazer a análise. Antes de enviar, <strong>corte ou cubra</strong> seu nome, CPF, saldo e dados do banco.</li>
+          <li>Ao usar o botão <strong>Falar</strong>, sua voz é transformada em texto pelo serviço de voz do navegador (no Android, do Google).</li>
           <li>O Escudo Digital não guarda suas mensagens nem seus prints.</li>
         </ul>
       </div>
@@ -1121,6 +1198,16 @@
         Texto da mensagem (opcional se enviou foto):
       </label>
       <textarea id="suspect-input" placeholder="Cole aqui a mensagem que você recebeu..."></textarea>
+
+      <div class="input-tools">
+        <button class="btn btn-secondary" id="btn-paste" type="button" onclick="pasteMessage()">
+          📋 Colar
+        </button>
+        <button class="btn btn-secondary" id="btn-dictate" type="button" onclick="toggleDictation()">
+          🎤 Falar
+        </button>
+      </div>
+      <p class="input-hint hidden" id="input-hint" role="status"></p>
 
       <button class="btn btn-primary" id="btn-analyze" onclick="analyzeMessage()">
         🔎 Analisar Agora
@@ -1165,6 +1252,28 @@
           <strong>Registre um Boletim de Ocorrência (B.O.)</strong><br />
           Procure a delegacia mais próxima em Santarém ou faça pela Delegacia Virtual da Polícia Civil do Pará.
         </div>
+      </div>
+
+      <div class="trusted-box" id="trusted-box">
+        <h3>👨‍👩‍👧 Meu contato de confiança</h3>
+
+        <div id="trusted-view" class="hidden">
+          <p>Em caso de dúvida, fale com <strong id="trusted-name-label"></strong> antes de fazer qualquer Pix.</p>
+          <a class="btn btn-trusted" id="trusted-call" href="#">📞 Ligar</a>
+          <a class="btn btn-share" id="trusted-whatsapp" href="#" target="_blank" rel="noopener">💬 Mandar mensagem no WhatsApp</a>
+          <button class="btn btn-secondary btn-compact" type="button" onclick="editTrustedContact()">✏️ Trocar contato</button>
+        </div>
+
+        <form id="trusted-form" class="hidden" onsubmit="saveTrustedContact(event)">
+          <p>Cadastre um familiar ou amigo para ligar com um toque quando tiver dúvida. Fica guardado só neste celular.</p>
+          <label for="trusted-name" class="field-label">Nome:</label>
+          <input id="trusted-name" class="text-input" type="text" autocomplete="name" maxlength="40" placeholder="Ex.: Minha filha Ana" />
+          <label for="trusted-phone" class="field-label">Telefone com DDD:</label>
+          <input id="trusted-phone" class="text-input" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ex.: (93) 99123-4567" />
+          <p class="form-error hidden" id="trusted-error" role="alert"></p>
+          <button class="btn btn-primary" type="submit">💾 Salvar contato</button>
+          <button class="btn btn-secondary btn-compact hidden" id="trusted-remove" type="button" onclick="removeTrustedContact()">🗑️ Apagar contato</button>
+        </form>
       </div>
 
       <h3 class="section-title">Telefones Oficiais Gratuitos:</h3>
@@ -1544,6 +1653,9 @@
     }
 
     function stopAllAudio() {
+      if (isDictating && recognition) {
+        recognition.stop();
+      }
       ttsPlayer.pause();
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -1737,6 +1849,12 @@
       }
       preloadSpeech(HOME_SPEECH);
       receiveSharedContent();
+      renderTrustedContact();
+
+      // Ditado por voz só aparece se o navegador tiver esse recurso
+      if (!SpeechRecognitionAPI) {
+        document.getElementById('btn-dictate').classList.add('hidden');
+      }
 
       // O iPhone não permite que apps da web recebam compartilhamentos
       if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
@@ -1998,6 +2116,249 @@
         "CAIXA ECONOMICA: Seu acesso sera bloqueado hoje. Clique no link http://atualiza-caixa-seguro.net e confirme sua senha e chave Pix para evitar multa.";
     }
 
+    // ==========================================
+    // CONTATO DE CONFIANÇA (guardado só neste celular)
+    // ==========================================
+    function normalizePhone(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith('0')) digits = digits.slice(1); // ex.: 0 93 99123-4567
+      if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
+      if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) return digits;
+      return null;
+    }
+
+    function formatPhone(digits) {
+      const local = digits.slice(2);
+      const ddd = local.slice(0, 2);
+      const num = local.slice(2);
+      return num.length === 9
+        ? `(${ddd}) ${num.slice(0, 5)}-${num.slice(5)}`
+        : `(${ddd}) ${num.slice(0, 4)}-${num.slice(4)}`;
+    }
+
+    function getTrustedContact() {
+      const c = loadState().trustedContact;
+      if (c && typeof c.name === 'string' && normalizePhone(c.phone)) {
+        return { name: c.name, phone: normalizePhone(c.phone) };
+      }
+      return null;
+    }
+
+    function whatsappLink(phone, text) {
+      return `https://wa.me/${phone}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+    }
+
+    function renderTrustedContact() {
+      const contact = getTrustedContact();
+      const view = document.getElementById('trusted-view');
+      const form = document.getElementById('trusted-form');
+      document.getElementById('trusted-error').classList.add('hidden');
+
+      if (contact) {
+        document.getElementById('trusted-name-label').textContent = contact.name;
+        const call = document.getElementById('trusted-call');
+        call.href = `tel:+${contact.phone}`;
+        call.textContent = `📞 Ligar para ${contact.name}`;
+        call.setAttribute('aria-label', `Ligar para ${contact.name}, ${formatPhone(contact.phone)}`);
+        const wa = document.getElementById('trusted-whatsapp');
+        wa.href = whatsappLink(contact.phone, 'Oi! Recebi uma mensagem estranha e queria sua ajuda para ver se é golpe.');
+        wa.textContent = `💬 Mandar mensagem para ${contact.name}`;
+        view.classList.remove('hidden');
+        form.classList.add('hidden');
+      } else {
+        view.classList.add('hidden');
+        form.classList.remove('hidden');
+        document.getElementById('trusted-remove').classList.add('hidden');
+      }
+    }
+
+    function editTrustedContact() {
+      const contact = getTrustedContact();
+      document.getElementById('trusted-name').value = contact ? contact.name : '';
+      document.getElementById('trusted-phone').value = contact ? formatPhone(contact.phone) : '';
+      document.getElementById('trusted-view').classList.add('hidden');
+      document.getElementById('trusted-form').classList.remove('hidden');
+      document.getElementById('trusted-remove').classList.toggle('hidden', !contact);
+      document.getElementById('trusted-name').focus();
+    }
+
+    function saveTrustedContact(event) {
+      event.preventDefault();
+      const name = document.getElementById('trusted-name').value.trim().slice(0, 40);
+      const phone = normalizePhone(document.getElementById('trusted-phone').value);
+      const error = document.getElementById('trusted-error');
+
+      if (!name) {
+        error.textContent = 'Escreva o nome da pessoa.';
+        error.classList.remove('hidden');
+        document.getElementById('trusted-name').focus();
+        return;
+      }
+      if (!phone) {
+        error.textContent = 'Telefone inválido. Escreva com DDD, por exemplo: (93) 99123-4567.';
+        error.classList.remove('hidden');
+        document.getElementById('trusted-phone').focus();
+        return;
+      }
+
+      saveState({ trustedContact: { name, phone } });
+      renderTrustedContact();
+      document.getElementById('trusted-call').focus();
+    }
+
+    function removeTrustedContact() {
+      saveState({ trustedContact: null });
+      document.getElementById('trusted-name').value = '';
+      document.getElementById('trusted-phone').value = '';
+      renderTrustedContact();
+    }
+
+    // ==========================================
+    // COLAR E DITAR A MENSAGEM (para quem tem dificuldade de digitar)
+    // ==========================================
+    function showInputHint(text) {
+      const hint = document.getElementById('input-hint');
+      hint.textContent = text;
+      hint.classList.toggle('hidden', !text);
+    }
+
+    function appendToMessage(text) {
+      const field = document.getElementById('suspect-input');
+      const current = field.value.trim();
+      field.value = current ? `${current}\n${text.trim()}` : text.trim();
+    }
+
+    async function pasteMessage() {
+      showInputHint('');
+      // 1) Tenta pegar uma imagem copiada (print) ou texto
+      if (navigator.clipboard && navigator.clipboard.read) {
+        try {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imageType = item.types.find((t) => t.startsWith('image/'));
+            if (imageType) {
+              processImageFile(await item.getType(imageType));
+              showInputHint('✅ Print colado. Confira a foto antes de analisar.');
+              return;
+            }
+            if (item.types.includes('text/plain')) {
+              const text = await (await item.getType('text/plain')).text();
+              if (text.trim()) {
+                appendToMessage(text);
+                showInputHint('✅ Mensagem colada.');
+                return;
+              }
+            }
+          }
+        } catch (_) {
+          // Sem permissão ou sem suporte: tenta só o texto
+        }
+      }
+      // 2) Só texto
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text.trim()) {
+            appendToMessage(text);
+            showInputHint('✅ Mensagem colada.');
+            return;
+          }
+          showInputHint('Não há nada copiado. No WhatsApp, toque e segure a mensagem e escolha "Copiar".');
+          return;
+        } catch (_) {
+          // continua para a orientação manual
+        }
+      }
+      // 3) Navegador não deixou: orienta a colar manualmente
+      document.getElementById('suspect-input').focus();
+      showInputHint('Toque e segure dentro do campo de texto e escolha "Colar".');
+    }
+
+    // Print colado direto no campo de texto (teclado do celular ou Ctrl+V)
+    document.addEventListener('paste', (event) => {
+      if (document.getElementById('screen-detective').classList.contains('hidden')) return;
+      const files = event.clipboardData ? Array.from(event.clipboardData.files || []) : [];
+      const image = files.find((f) => f.type.startsWith('image/'));
+      if (image) {
+        event.preventDefault();
+        processImageFile(image);
+        showInputHint('✅ Print colado. Confira a foto antes de analisar.');
+      }
+    });
+
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isDictating = false;
+
+    function setDictateButton(listening) {
+      isDictating = listening;
+      const btn = document.getElementById('btn-dictate');
+      btn.textContent = listening ? '⏹️ Parar' : '🎤 Falar';
+      btn.classList.toggle('btn-listening', listening);
+      btn.setAttribute('aria-pressed', listening ? 'true' : 'false');
+    }
+
+    function toggleDictation() {
+      if (!SpeechRecognitionAPI) return;
+      if (isDictating && recognition) {
+        recognition.stop();
+        return;
+      }
+      if (!navigator.onLine) {
+        showInputHint('Para falar a mensagem é preciso estar com internet.');
+        return;
+      }
+
+      stopAllAudio();
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'pt-BR';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        setDictateButton(true);
+        showInputHint('🎤 Pode falar a mensagem. Toque em "Parar" quando terminar.');
+      };
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            appendToMessage(transcript);
+          } else {
+            interim += transcript;
+          }
+        }
+        showInputHint(interim ? `🎤 Ouvindo: "${interim}"` : '🎤 Pode continuar falando...');
+      };
+      recognition.onerror = (event) => {
+        const messages = {
+          'not-allowed': 'O microfone não foi liberado. Toque no cadeado ao lado do endereço do site e permita o microfone.',
+          'service-not-allowed': 'O microfone não foi liberado neste celular.',
+          'no-speech': 'Não ouvimos nada. Toque em "Falar" e tente de novo, perto do celular.',
+          'network': 'Para falar a mensagem é preciso estar com internet.',
+          'audio-capture': 'Não encontramos o microfone do celular.',
+        };
+        showInputHint(messages[event.error] || 'Não foi possível usar o microfone agora.');
+      };
+      recognition.onend = () => {
+        setDictateButton(false);
+        const hint = document.getElementById('input-hint');
+        if (hint.textContent.startsWith('🎤')) {
+          showInputHint(document.getElementById('suspect-input').value.trim()
+            ? '✅ Pronto! Confira o texto e toque em "Analisar Agora".'
+            : '');
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (_) {
+        setDictateButton(false);
+      }
+    }
+
     async function shareResult(text) {
       if (navigator.share) {
         try {
@@ -2191,6 +2552,26 @@
           `O que fazer: ${String(data.acao_recomendada || '')}\n\n` +
           `Pode me ajudar a conferir?\n${location.origin}${location.pathname}`;
         shareBtn.addEventListener('click', () => shareResult(shareText));
+
+        const contact = getTrustedContact();
+        if (contact) {
+          const callBtn = document.createElement('a');
+          callBtn.className = 'btn btn-trusted';
+          callBtn.href = `tel:+${contact.phone}`;
+          callBtn.textContent = `📞 Ligar para ${contact.name}`;
+          box.appendChild(callBtn);
+
+          const waBtn = document.createElement('a');
+          waBtn.className = 'btn btn-share';
+          waBtn.href = whatsappLink(contact.phone, shareText);
+          waBtn.target = '_blank';
+          waBtn.rel = 'noopener';
+          waBtn.textContent = `💬 Mandar este resultado para ${contact.name}`;
+          box.appendChild(waBtn);
+
+          shareBtn.className = 'btn btn-secondary';
+          shareBtn.textContent = '📲 Mandar para outra pessoa';
+        }
         box.appendChild(shareBtn);
 
         resultDiv.replaceChildren(box);
