@@ -7,7 +7,8 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b3b66" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -602,6 +603,32 @@
       display: none !important;
     }
 
+    /* Contorno bem visível em quem está selecionado pelo teclado (ou controle por voz/acessibilidade) */
+    :focus-visible {
+      outline: 4px solid #f59e0b;
+      outline-offset: 3px;
+      border-radius: 14px;
+    }
+
+    .a11y-bar :focus-visible {
+      outline-color: #ffffff;
+    }
+
+    textarea:focus-visible {
+      outline: 4px solid #f59e0b;
+      outline-offset: 2px;
+    }
+
+    body.high-contrast :focus-visible {
+      outline-color: #38bdf8;
+    }
+
+    .btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+      transform: none;
+    }
+
     /* Títulos recebem foco ao trocar de tela (para leitores de tela), sem contorno visual */
     h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus {
       outline: none;
@@ -982,7 +1009,7 @@
       </label>
       <textarea id="suspect-input" placeholder="Cole aqui a mensagem que você recebeu..."></textarea>
 
-      <button class="btn btn-primary" onclick="analyzeMessage()">
+      <button class="btn btn-primary" id="btn-analyze" onclick="analyzeMessage()">
         🔎 Analisar Agora
       </button>
 
@@ -1328,6 +1355,10 @@
       }
     ];
 
+    // Endereço do backend (FastAPI no Render). Para testar com o backend local,
+    // troque por 'http://localhost:8000'.
+    const API_BASE = 'https://escudo-digital-60.onrender.com';
+
     let currentScenarioIdx = 0;
     let currentFontLevel = 0;
     let lastFeedbackSpeech = "";
@@ -1380,7 +1411,7 @@
       pendingPreloads.add(cleanText);
 
       try {
-        const streamUrl = `https://escudo-digital-60.onrender.com/falar?text=${encodeURIComponent(cleanText)}`;
+        const streamUrl = `${API_BASE}/falar?text=${encodeURIComponent(cleanText)}`;
         const res = await fetch(streamUrl);
         if (!res.ok) return;
         const blob = await res.blob();
@@ -1447,7 +1478,7 @@
 
       const cleanText = formatSpeechText(text);
       const cachedUrl = audioBlobCache[cleanText];
-      const streamUrl = `https://escudo-digital-60.onrender.com/falar?text=${encodeURIComponent(cleanText)}`;
+      const streamUrl = `${API_BASE}/falar?text=${encodeURIComponent(cleanText)}`;
 
       if (activeAudioBtn) {
         activeAudioBtn.innerText = cachedUrl ? "🔊 Falando..." : "⏳ Preparando voz...";
@@ -1570,7 +1601,7 @@
       history.replaceState({ screen: 'screen-home' }, '');
       updateSimulatorHomeButton();
 
-      fetch("https://escudo-digital-60.onrender.com/").catch(() => {});
+      wakeUpServer();
       preloadSpeech(HOME_SPEECH);
     });
 
@@ -1781,9 +1812,22 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     }
 
+    // O servidor gratuito do Render "dorme" sem uso e leva até 1 minuto para acordar.
+    // Ao abrir o app já mandamos um "toque" para ele ir acordando.
+    let serverAwake = false;
+
+    function wakeUpServer() {
+      fetch(`${API_BASE}/`)
+        .then((res) => { if (res.ok) serverAwake = true; })
+        .catch(() => {});
+    }
+
+    const WAKING_MESSAGE = 'O servidor estava descansando e está acordando agora. Na primeira análise isso pode levar até 1 minuto. Não feche esta tela.';
+
     async function analyzeMessage() {
       const rawText = document.getElementById('suspect-input').value.trim();
       const resultDiv = document.getElementById('detective-result');
+      const analyzeBtn = document.getElementById('btn-analyze');
 
       if (!rawText && !uploadedImageBase64) {
         alert("Por favor, envie um print (foto) ou escreva uma mensagem antes de analisar.");
@@ -1793,13 +1837,24 @@
       resultDiv.innerHTML = `
         <div class="alert-box alert-warning">
           <h3>⏳ Analisando ${uploadedImageBase64 ? 'o print' : 'a mensagem'} com Inteligência Artificial...</h3>
-          <p class="text-strong mb-0">Aguarde alguns segundos.</p>
+          <p class="text-strong mb-0" id="analyze-wait-msg"></p>
         </div>
       `;
+      const waitMsg = document.getElementById('analyze-wait-msg');
+      waitMsg.textContent = serverAwake ? 'Aguarde alguns segundos.' : WAKING_MESSAGE;
       resultDiv.classList.remove('hidden');
 
+      // Mensagens de espera conforme o tempo passa (evita a sensação de que travou)
+      const waitTimers = [
+        setTimeout(() => { if (serverAwake) waitMsg.textContent = WAKING_MESSAGE; }, 8000),
+        setTimeout(() => { waitMsg.textContent = 'Quase lá... O servidor está terminando de acordar. Obrigado pela paciência!'; }, 35000),
+      ];
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = '⏳ Analisando...';
+
       try {
-        const response = await fetch("https://escudo-digital-60.onrender.com/analisar", {
+        const response = await fetch(`${API_BASE}/analisar`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1819,6 +1874,7 @@
         }
 
         const data = await response.json();
+        serverAwake = true;
 
         let boxClass = "alert-success";
         let icon = "✅";
@@ -1904,10 +1960,17 @@
         if (error.status === 429) {
           resultDiv.querySelector('h3').textContent = '⏳ Muitas análises seguidas';
           msgP.textContent = 'Aguarde um minuto e tente de novo. Enquanto isso, não clique em links da mensagem.';
+        } else if (error.name === 'TimeoutError') {
+          resultDiv.querySelector('h3').textContent = '⏳ O servidor demorou demais';
+          msgP.textContent = 'Toque em "Analisar Agora" de novo: na segunda tentativa costuma ser rápido. Enquanto isso, não clique em links da mensagem.';
         } else {
           msgP.innerHTML = 'Não foi possível conectar ao servidor agora. Na dúvida, <strong>nunca clique em links</strong> e ligue diretamente para seu banco ou familiar.';
         }
         detailP.textContent = `Detalhe técnico: ${error.message}`;
+      } finally {
+        waitTimers.forEach(clearTimeout);
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = '🔎 Analisar Agora';
       }
     }
 
