@@ -124,15 +124,17 @@
       max-width: 640px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
     }
 
     .a11y-btn {
-      min-height: 48px;
-      padding: 8px 10px;
+      min-height: 56px;
+      padding: 6px 4px;
       font-family: inherit;
-      font-size: calc(15px * var(--font-scale));
+      /* A barra cresce menos que o resto, para os 3 botões caberem no celular */
+      font-size: calc(14px * min(var(--font-scale), 1.15));
+      line-height: 1.2;
       font-weight: 700;
       border: 2px solid rgba(255,255,255,0.65);
       border-radius: 12px;
@@ -140,10 +142,16 @@
       color: #ffffff;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
+      gap: 2px;
+      text-align: center;
+    }
+
+    .a11y-btn .a11y-icon {
+      font-size: 1.15em;
+      line-height: 1;
     }
 
     body.high-contrast .a11y-btn {
@@ -916,7 +924,7 @@
       flex-shrink: 0;
     }
 
-    .phone-text { display: block; line-height: 1.3; }
+    .phone-text { display: block; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
     .phone-name { display: block; font-weight: 800; }
     .phone-desc { display: block; font-size: calc(16px * var(--font-scale)); color: var(--text-muted); }
 
@@ -926,6 +934,22 @@
     .phone-inss .phone-number { background-color: #0f766e; }
     .phone-bc { border-color: #6d28d9; }
     .phone-bc .phone-number { background-color: #6d28d9; }
+    .phone-procon { border-color: #b45309; }
+    .phone-procon .phone-number { background-color: #b45309; }
+    .phone-web { border-color: var(--primary); }
+    .phone-web .phone-number { background-color: var(--primary-light); }
+
+    .inline-link {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .local-note {
+      color: var(--text-main);
+      font-size: calc(16px * var(--font-scale));
+      margin: 4px 0 18px 0;
+    }
 
     body.high-contrast .phone-link { border-color: #facc15; background-color: #000000; }
     body.high-contrast .phone-number { background-color: #facc15; color: #000000; }
@@ -1012,11 +1036,17 @@
 
   <header class="a11y-bar" aria-label="Controles de Acessibilidade">
     <div class="a11y-controls">
-      <button class="a11y-btn" onclick="toggleFontSize()" aria-label="Alterar tamanho da letra">
-        🔍 Letra: <span id="font-label">Normal</span>
+      <button class="a11y-btn" onclick="toggleFontSize()">
+        <span class="a11y-icon" aria-hidden="true">🔍</span>
+        <span>Letra: <span id="font-label">Normal</span></span>
       </button>
-      <button class="a11y-btn" onclick="toggleContrast()" aria-label="Ativar ou desativar alto contraste">
-        🌓 Contraste
+      <button class="a11y-btn" onclick="toggleContrast()" id="btn-contrast" aria-pressed="false">
+        <span class="a11y-icon" aria-hidden="true">🌓</span>
+        <span>Contraste</span>
+      </button>
+      <button class="a11y-btn" onclick="toggleVoiceRate()">
+        <span class="a11y-icon" aria-hidden="true">🗣️</span>
+        <span>Voz: <span id="voice-label">Normal</span></span>
       </button>
     </div>
   </header>
@@ -1250,7 +1280,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Registre um Boletim de Ocorrência (B.O.)</strong><br />
-          Procure a delegacia mais próxima em Santarém ou faça pela Delegacia Virtual da Polícia Civil do Pará.
+          Procure a delegacia mais próxima em Santarém ou faça pela internet na <a class="inline-link" href="https://www.delegaciavirtual.pa.gov.br" target="_blank" rel="noopener">Delegacia Virtual da Polícia Civil do Pará</a>.
         </div>
       </div>
 
@@ -1301,6 +1331,46 @@
           <span class="phone-desc">Reclamações sobre bancos e Pix</span>
         </span>
       </a>
+
+      <!--
+        AJUDA EM SANTARÉM — dados locais. Conferir periodicamente (telefones mudam).
+        Verificado em dezembro de 2026:
+        - Delegacia Virtual: site oficial da Polícia Civil do Pará (delegaciavirtual.pa.gov.br).
+        - Procon Santarém: lista de contatos da Prefeitura de Santarém
+          (transparencia.santarem.pa.gov.br). Listas mais antigas trazem outros endereços.
+        - 16ª Seccional: página da Diretoria de Polícia do Interior (pc.pa.gov.br/institucional/dpi).
+          Endereço e telefone NÃO incluídos: as fontes encontradas se contradizem.
+        - consumidor.gov.br: plataforma oficial do Governo Federal para reclamar de empresas.
+      -->
+      <h3 class="section-title">📍 Ajuda em Santarém e pela internet:</h3>
+
+      <a href="https://www.delegaciavirtual.pa.gov.br" target="_blank" rel="noopener" class="phone-link phone-web">
+        <span class="phone-number" aria-hidden="true">🌐</span>
+        <span class="phone-text">
+          <span class="phone-name">Delegacia Virtual do Pará</span>
+          <span class="phone-desc">Registrar Boletim de Ocorrência (B.O.) pela internet, sem sair de casa</span>
+        </span>
+      </a>
+
+      <a href="tel:+5593991050648" class="phone-link phone-procon" aria-label="Ligar para o Procon de Santarém, 93 99105-0648">
+        <span class="phone-number" aria-hidden="true">⚖️</span>
+        <span class="phone-text">
+          <span class="phone-name">Procon Santarém</span>
+          <span class="phone-desc">(93) 99105-0648 · Av. Curuá-Una, 350, Santíssimo. Problemas com bancos, lojas e cobranças</span>
+        </span>
+      </a>
+
+      <a href="https://www.consumidor.gov.br" target="_blank" rel="noopener" class="phone-link phone-web">
+        <span class="phone-number" aria-hidden="true">🌐</span>
+        <span class="phone-text">
+          <span class="phone-name">consumidor.gov.br</span>
+          <span class="phone-desc">Reclamar de banco ou empresa pela internet (site oficial do Governo Federal)</span>
+        </span>
+      </a>
+
+      <p class="local-note">
+        🚓 Para registrar o B.O. pessoalmente, procure a <strong>16ª Seccional de Polícia Civil de Santarém</strong>, que atende 24 horas. Se o golpe estiver acontecendo agora, ligue <strong>190</strong>.
+      </p>
 
       <button class="btn btn-secondary btn-back" onclick="goHome()">
         ⬅️ Voltar ao Início
@@ -1612,7 +1682,7 @@
     let activeAudioBtn = null;
 
     const HOME_SPEECH = "Bem-vindo ao Escudo Digital 60+. Escolha uma das três opções abaixo: 1, Simulador de Golpes. 2, Detetive de Mensagens. 3, Emergência e Telefones Oficiais.";
-    const EMERGENCY_SPEECH = "Orientações de emergência caso tenha caído em um golpe. Passo 1: Ligue imediatamente para o seu banco usando o número atrás do cartão e peça o bloqueio e a devolução do Pix. Passo 2: Tire prints da conversa e guarde o comprovante. Passo 3: Registre um Boletim de Ocorrência. Abaixo você pode tocar nos botões para ligar direto para a Polícia no 190, INSS no 135 ou Banco Central no 145.";
+    const EMERGENCY_SPEECH = "Orientações de emergência caso tenha caído em um golpe. Passo 1: Ligue imediatamente para o seu banco usando o número atrás do cartão e peça o bloqueio e a devolução do Pix. Passo 2: Tire prints da conversa e guarde o comprovante. Passo 3: Registre um Boletim de Ocorrência, na delegacia ou pela internet, na Delegacia Virtual do Pará. Abaixo você pode tocar nos botões para ligar direto para a Polícia no 190, INSS no 135 ou Banco Central no 145. Também há o contato do Procon de Santarém, para problemas com bancos e empresas.";
 
     function formatSpeechText(text) {
       return text
@@ -1704,7 +1774,35 @@
 
     function toggleContrast() {
       const on = document.body.classList.toggle('high-contrast');
+      document.getElementById('btn-contrast').setAttribute('aria-pressed', on ? 'true' : 'false');
       saveState({ highContrast: on });
+    }
+
+    // Velocidade da voz: o áudio toca mais devagar sem mudar o tom (preservesPitch)
+    const VOICE_RATES = [1, 0.85, 0.72];
+    const VOICE_LABELS = ['Normal', 'Devagar', 'Bem devagar'];
+    let currentVoiceLevel = 0;
+
+    function currentVoiceRate() {
+      return VOICE_RATES[currentVoiceLevel];
+    }
+
+    function applyVoiceRateToPlayer() {
+      const rate = currentVoiceRate();
+      ttsPlayer.preservesPitch = true;
+      ttsPlayer.defaultPlaybackRate = rate;
+      ttsPlayer.playbackRate = rate;
+    }
+
+    function applyVoiceLevel(level) {
+      currentVoiceLevel = VOICE_RATES[level] ? level : 0;
+      document.getElementById('voice-label').textContent = VOICE_LABELS[currentVoiceLevel];
+      applyVoiceRateToPlayer();
+    }
+
+    function toggleVoiceRate() {
+      applyVoiceLevel((currentVoiceLevel + 1) % VOICE_RATES.length);
+      saveState({ voiceLevel: currentVoiceLevel });
     }
 
     function fallbackBrowserSpeech(cleanText) {
@@ -1713,7 +1811,7 @@
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(cleanText);
       utterance.lang = 'pt-BR';
-      utterance.rate = 0.94;
+      utterance.rate = 0.94 * currentVoiceRate();
       window.speechSynthesis.speak(utterance);
     }
 
@@ -1762,6 +1860,7 @@
         };
 
         ttsPlayer.src = url;
+        applyVoiceRateToPlayer(); // trocar o áudio volta a velocidade ao padrão
         const playPromise = ttsPlayer.play();
         if (playPromise !== undefined) {
           playPromise.catch((err) => {
@@ -1891,8 +1990,10 @@
     window.addEventListener('DOMContentLoaded', () => {
       const saved = loadState();
       applyFontLevel(saved.fontLevel || 0);
+      applyVoiceLevel(saved.voiceLevel || 0);
       if (saved.highContrast) {
         document.body.classList.add('high-contrast');
+        document.getElementById('btn-contrast').setAttribute('aria-pressed', 'true');
       }
       history.replaceState({ screen: 'screen-home' }, '');
       updateSimulatorHomeButton();
