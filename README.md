@@ -30,8 +30,8 @@ index.html + sw.js   ── HTTPS ──▶  FastAPI
 
 ## Tecnologias
 
-Frontend: HTML, CSS, JavaScript puro, Service Worker, Web App Manifest
-Backend: Python, FastAPI, Pydantic, Google Gemini API, edge-tts / gTTS
+- **Frontend:** HTML, CSS, JavaScript puro, Service Worker, Web App Manifest
+- **Backend:** Python, FastAPI, Pydantic, Google Gemini API, edge-tts / gTTS
 
 ## Como rodar localmente
 
