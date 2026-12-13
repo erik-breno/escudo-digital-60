@@ -6,3 +6,4 @@ pydantic
 pillow
 edge-tts
 gTTS
+httpx

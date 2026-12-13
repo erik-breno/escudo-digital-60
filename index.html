@@ -653,6 +653,47 @@
     .risk-badge-medio { background-color: var(--warning); }
     .risk-badge-baixo { background-color: var(--success); }
 
+    .links-box {
+      margin: 0 0 16px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .links-box ul {
+      list-style: none;
+      margin-top: 8px;
+    }
+
+    .link-item {
+      padding: 8px 0;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .link-head { font-weight: 800; }
+    .link-oficial .link-head { color: var(--success); }
+    .link-desconhecido .link-head, .link-encurtado .link-head { color: var(--warning); }
+    .link-imitacao .link-head, .link-perigoso .link-head { color: var(--danger); }
+
+    .link-domain {
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .link-expl {
+      display: block;
+      font-size: calc(16px * var(--font-scale));
+      color: var(--text-muted);
+    }
+
+    .extra-check {
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: calc(16px * var(--font-scale));
+    }
+
     body.high-contrast .risk-badge {
       color: #000000;
     }
@@ -1996,6 +2037,49 @@
           list.appendChild(li);
         });
         box.appendChild(list);
+
+        // Links conferidos pelo servidor (independente da IA)
+        const links = Array.isArray(data.links_verificados) ? data.links_verificados : [];
+        if (links.length) {
+          const LINK_INFO = {
+            oficial: { icon: '✅', label: 'Site oficial' },
+            desconhecido: { icon: '⚠️', label: 'Site desconhecido' },
+            encurtado: { icon: '⚠️', label: 'Link encurtado' },
+            imitacao: { icon: '🚫', label: 'Site falso' },
+            perigoso: { icon: '🚫', label: 'Site perigoso' },
+          };
+          const linksBox = document.createElement('div');
+          linksBox.className = 'links-box';
+          const linksTitle = document.createElement('strong');
+          linksTitle.textContent = '🔗 Links que encontramos:';
+          linksBox.appendChild(linksTitle);
+          const linksList = document.createElement('ul');
+          links.forEach((l) => {
+            const info = LINK_INFO[l.situacao] || LINK_INFO.desconhecido;
+            const li = document.createElement('li');
+            li.className = `link-item link-${l.situacao in LINK_INFO ? l.situacao : 'desconhecido'}`;
+            const head = document.createElement('span');
+            head.className = 'link-head';
+            head.textContent = `${info.icon} ${info.label}: `;
+            const domain = document.createElement('span');
+            domain.className = 'link-domain';
+            domain.textContent = String(l.dominio || l.url || '');
+            const expl = document.createElement('span');
+            expl.className = 'link-expl';
+            expl.textContent = String(l.explicacao || '');
+            li.append(head, domain, expl);
+            linksList.appendChild(li);
+          });
+          linksBox.appendChild(linksList);
+          box.appendChild(linksBox);
+        }
+
+        if (data.verificacao_extra) {
+          const extra = document.createElement('p');
+          extra.className = 'extra-check';
+          extra.textContent = '🛡️ A verificação de segurança do Escudo encontrou sinais de golpe e aumentou o nível de alerta.';
+          box.appendChild(extra);
+        }
 
         const action = document.createElement('p');
         action.className = 'text-strong';

@@ -16,7 +16,10 @@ def test_health_check(client):
 def test_analisa_texto(client, fake_models):
     resposta = client.post("/analisar", json={"text": "Clique no link e confirme sua senha"})
     assert resposta.status_code == 200
-    assert resposta.json() == RESPOSTA_PADRAO
+    dados = resposta.json()
+    assert {k: dados[k] for k in RESPOSTA_PADRAO} == RESPOSTA_PADRAO
+    assert dados["links_verificados"] == []
+    assert dados["verificacao_extra"] is False
     assert len(fake_models.calls) == 1
     assert fake_models.calls[0]["model"] == "gemini-3.5-flash"
 

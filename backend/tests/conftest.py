@@ -37,7 +37,7 @@ class FakeModels:
             raise item
         if isinstance(item, str):
             return SimpleNamespace(parsed=None, text=item)
-        return SimpleNamespace(parsed=main.AnalyzeResponse(**item), text="")
+        return SimpleNamespace(parsed=main.ModelAnalysis(**{"links_encontrados": [], **item}), text="")
 
 
 @pytest.fixture
@@ -45,6 +45,12 @@ def fake_models(monkeypatch):
     fake = FakeModels()
     monkeypatch.setattr(main, "client", SimpleNamespace(aio=SimpleNamespace(models=fake)))
     return fake
+
+
+@pytest.fixture(autouse=True)
+def sem_safe_browsing(monkeypatch):
+    # Nunca consulta o Google de verdade nos testes
+    monkeypatch.delenv("SAFE_BROWSING_API_KEY", raising=False)
 
 
 @pytest.fixture(autouse=True)
