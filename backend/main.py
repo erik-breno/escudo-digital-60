@@ -3,7 +3,10 @@ import re
 import io
 import json
 import base64
+import asyncio
+from collections import OrderedDict
 import edge_tts
+from starlette.concurrency import run_in_threadpool
 from gtts import gTTS
 from typing import Optional, List
 from fastapi import FastAPI, HTTPException, Query
@@ -98,7 +101,7 @@ async def analisar_mensagem(req: AnalyzeRequest):
     if not clean_text.strip() and not has_image:
         raise HTTPException(status_code=400, detail="Envie um texto ou uma imagem para análise.")
 
-    contents = [SYSTEM_PROMPT]
+    contents = []
 
     if clean_text.strip():
         contents.append(f"Texto informado pelo usuário:\n\"\"\"{clean_text}\"\"\"")
@@ -122,18 +125,31 @@ async def analisar_mensagem(req: AnalyzeRequest):
     candidate_models = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
     last_error = None
 
+    config_kwargs = dict(
+        system_instruction=SYSTEM_PROMPT,
+        response_mime_type="application/json",
+        response_schema=AnalyzeResponse,
+        temperature=0.2,
+    )
+    # Raciocínio curto: a tarefa é de classificação, não precisa de "pensamento" longo
+    if "thinking_level" in types.ThinkingConfig.model_fields:
+        config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level="low")
+    config = types.GenerateContentConfig(**config_kwargs)
+
     for model_name in candidate_models:
         try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=contents,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.2,
+            # Cliente assíncrono: não bloqueia o servidor enquanto espera o Gemini
+            response = await asyncio.wait_for(
+                client.aio.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
                 ),
+                timeout=MODEL_TIMEOUT_S,
             )
-            raw_json = response.text.strip()
-            parsed = json.loads(raw_json)
+            if response.parsed is not None:
+                return response.parsed
+            parsed = json.loads(response.text.strip())
             return AnalyzeResponse(**parsed)
         except Exception as e:
             last_error = e
@@ -142,57 +158,64 @@ async def analisar_mensagem(req: AnalyzeRequest):
     raise HTTPException(status_code=502, detail=f"Falha ao consultar modelos de IA: {str(last_error)}")
 
 
-AUDIO_CACHE = {}
+MODEL_TIMEOUT_S = 30
+AUDIO_CACHE_MAX = 200
+AUDIO_CACHE: "OrderedDict[str, bytes]" = OrderedDict()
+AUDIO_HEADERS = {"Cache-Control": "public, max-age=86400"}
+
+
+def _cache_audio(key: str, data: bytes) -> None:
+    AUDIO_CACHE[key] = data
+    AUDIO_CACHE.move_to_end(key)
+    while len(AUDIO_CACHE) > AUDIO_CACHE_MAX:
+        AUDIO_CACHE.popitem(last=False)
+
+
+def _gtts_bytes(texto: str) -> bytes:
+    buf = io.BytesIO()
+    gTTS(text=texto, lang="pt", tld="com.br", slow=False).write_to_fp(buf)
+    return buf.getvalue()
 
 
 @app.get("/falar")
 async def gerar_audio_stream(text: str = Query(..., min_length=1, max_length=1500)):
     texto_limpo = text.strip()
 
-    if texto_limpo in AUDIO_CACHE:
-        return StreamingResponse(
-            io.BytesIO(AUDIO_CACHE[texto_limpo]),
-            media_type="audio/mpeg",
-            headers={"Cache-Control": "public, max-age=86400"}
-        )
+    cached = AUDIO_CACHE.get(texto_limpo)
+    if cached is not None:
+        AUDIO_CACHE.move_to_end(texto_limpo)
+        return StreamingResponse(io.BytesIO(cached), media_type="audio/mpeg", headers=AUDIO_HEADERS)
 
-    audio_buffer = io.BytesIO()
-
-    # 1ª Tentativa: Voz Neural Francisca (Microsoft Edge Neural)
+    # 1ª Tentativa: Voz Neural Francisca (Microsoft Edge Neural), enviada em streaming:
+    # o navegador começa a tocar assim que chega o primeiro pedaço de áudio.
     try:
-        communicate = edge_tts.Communicate(
-            texto_limpo,
-            voice="pt-BR-FranciscaNeural",
-            rate="-4%"
-        )
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                audio_buffer.write(chunk["data"])
+        communicate = edge_tts.Communicate(texto_limpo, voice="pt-BR-FranciscaNeural", rate="-4%")
+        stream = communicate.stream()
 
-        if audio_buffer.tell() > 0:
-            audio_bytes = audio_buffer.getvalue()
-            if len(AUDIO_CACHE) < 100:
-                AUDIO_CACHE[texto_limpo] = audio_bytes
-            return StreamingResponse(
-                io.BytesIO(audio_bytes),
-                media_type="audio/mpeg",
-                headers={"Cache-Control": "public, max-age=86400"}
-            )
+        first_chunk = None
+        async for chunk in stream:
+            if chunk["type"] == "audio":
+                first_chunk = chunk["data"]
+                break
+
+        if first_chunk:
+            async def audio_gen():
+                parts = [first_chunk]
+                yield first_chunk
+                async for chunk in stream:
+                    if chunk["type"] == "audio":
+                        parts.append(chunk["data"])
+                        yield chunk["data"]
+                _cache_audio(texto_limpo, b"".join(parts))
+
+            return StreamingResponse(audio_gen(), media_type="audio/mpeg", headers=AUDIO_HEADERS)
     except Exception:
         pass
 
-    # 2ª Tentativa (Fallback no servidor): Google TTS Brasil
+    # 2ª Tentativa (Fallback no servidor): Google TTS Brasil, em thread para não travar o servidor
     try:
-        audio_buffer = io.BytesIO()
-        tts = gTTS(text=texto_limpo, lang="pt", tld="com.br", slow=False)
-        tts.write_to_fp(audio_buffer)
-        audio_bytes = audio_buffer.getvalue()
-        if len(AUDIO_CACHE) < 100:
-            AUDIO_CACHE[texto_limpo] = audio_bytes
-        return StreamingResponse(
-            io.BytesIO(audio_bytes),
-            media_type="audio/mpeg",
-            headers={"Cache-Control": "public, max-age=86400"}
-        )
+        audio_bytes = await run_in_threadpool(_gtts_bytes, texto_limpo)
+        _cache_audio(texto_limpo, audio_bytes)
+        return StreamingResponse(io.BytesIO(audio_bytes), media_type="audio/mpeg", headers=AUDIO_HEADERS)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao gerar áudio: {str(e)}")

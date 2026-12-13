@@ -1,4 +1,4 @@
-const CACHE_NAME = 'escudo-digital-v10';
+const CACHE_NAME = 'escudo-digital-v11';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

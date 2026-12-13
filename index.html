@@ -983,9 +983,12 @@
         .trim();
     }
 
+    const pendingPreloads = new Set();
+
     async function preloadSpeech(text) {
       const cleanText = formatSpeechText(text);
-      if (audioBlobCache[cleanText]) return;
+      if (audioBlobCache[cleanText] || pendingPreloads.has(cleanText)) return;
+      pendingPreloads.add(cleanText);
 
       try {
         const streamUrl = `https://escudo-digital-60.onrender.com/falar?text=${encodeURIComponent(cleanText)}`;
@@ -995,6 +998,8 @@
         audioBlobCache[cleanText] = URL.createObjectURL(blob);
       } catch (_) {
         // Silencioso: tenta novamente no clique se necessário
+      } finally {
+        pendingPreloads.delete(cleanText);
       }
     }
 
@@ -1073,10 +1078,6 @@
         playPromise.catch(() => {
           fallbackBrowserSpeech(cleanText);
         });
-      }
-
-      if (!cachedUrl) {
-        preloadSpeech(text);
       }
     }
 
