@@ -4,6 +4,9 @@ import io
 import json
 import base64
 import time
+import hmac
+import hashlib
+import logging
 import secrets
 import asyncio
 from collections import OrderedDict, deque
@@ -11,7 +14,7 @@ import edge_tts
 from starlette.concurrency import run_in_threadpool
 from gtts import gTTS
 from typing import Optional, List
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel, Field
@@ -31,6 +34,18 @@ if not GEMINI_API_KEY:
     raise RuntimeError("A variável GEMINI_API_KEY não foi encontrada no ambiente.")
 
 client = genai.Client(api_key=GEMINI_API_KEY)
+
+class _SemQueryNoLog(logging.Filter):
+    """Tira do registro de acesso tudo depois do '?' no endereço (pode ter dados pessoais)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str) and "?" in args[2]:
+            record.args = args[:2] + (args[2].split("?", 1)[0] + "?[oculto]",) + args[3:]
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_SemQueryNoLog())
 
 app = FastAPI(
     title="Escudo Digital 60+ API",
@@ -64,7 +79,8 @@ ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
 # (máximo de pedidos, janela em segundos)
 RATE_LIMITS = {
     "analisar": [(6, 60), (40, 3600)],   # por IP
-    "falar": [(30, 60)],                 # por IP
+    "falar": [(30, 60)],                 # por IP (só quando gera áudio novo)
+    "preparar": [(60, 60)],              # por IP
 }
 GLOBAL_ANALYZE_LIMIT = (60, 60)          # todos os usuários juntos: teto de custo
 
@@ -336,14 +352,59 @@ def _gtts_bytes(texto: str) -> bytes:
     return buf.getvalue()
 
 
-@app.get("/falar")
-async def gerar_audio_stream(request: Request, text: str = Query(..., min_length=1, max_length=1500)):
-    texto_limpo = text.strip()
+# ---------------------------------------------------------------------------
+# Voz: em duas etapas, para o texto não aparecer nos registros (logs) do servidor
+#
+# 1) POST /falar/preparar  {"text": "..."}  -> {"id": "..."}   (texto vai no corpo)
+# 2) GET  /falar/{id}                       -> áudio em streaming
+#
+# O <audio> do navegador precisa de um endereço GET; com o código no lugar do
+# texto, os registros mostram só "/falar/3f9a...", nunca a mensagem.
+# ---------------------------------------------------------------------------
+PENDING_TTS_MAX = 500
+PENDING_TTS: "OrderedDict[str, str]" = OrderedDict()
+# Chave aleatória por processo: o código não permite descobrir o texto
+_TTS_SECRET = secrets.token_bytes(32)
+_TTS_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
-    cached = AUDIO_CACHE.get(texto_limpo)
+
+class SpeechRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1500)
+
+
+def _tts_id(texto: str) -> str:
+    return hmac.new(_TTS_SECRET, texto.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+@app.post("/falar/preparar")
+async def preparar_audio(req: SpeechRequest, request: Request):
+    texto_limpo = req.text.strip()
+    if not texto_limpo:
+        raise HTTPException(status_code=400, detail="Texto vazio.")
+    check_rate_limit(request, "preparar")
+
+    audio_id = _tts_id(texto_limpo)
+    PENDING_TTS[audio_id] = texto_limpo
+    PENDING_TTS.move_to_end(audio_id)
+    while len(PENDING_TTS) > PENDING_TTS_MAX:
+        PENDING_TTS.popitem(last=False)
+    return {"id": audio_id}
+
+
+@app.get("/falar/{audio_id}")
+async def gerar_audio_stream(audio_id: str, request: Request):
+    if not _TTS_ID_RE.match(audio_id):
+        raise HTTPException(status_code=404, detail="Áudio não encontrado.")
+
+    cached = AUDIO_CACHE.get(audio_id)
     if cached is not None:
-        AUDIO_CACHE.move_to_end(texto_limpo)
+        AUDIO_CACHE.move_to_end(audio_id)
         return StreamingResponse(io.BytesIO(cached), media_type="audio/mpeg", headers=AUDIO_HEADERS)
+
+    texto_limpo = PENDING_TTS.get(audio_id)
+    if texto_limpo is None:
+        # Ex.: o servidor reiniciou entre o "preparar" e o pedido do áudio
+        raise HTTPException(status_code=404, detail="Áudio não encontrado. Prepare o texto novamente.")
 
     # Só conta no limite quando precisa gerar áudio novo (cache não custa nada)
     check_rate_limit(request, "falar")
@@ -368,7 +429,7 @@ async def gerar_audio_stream(request: Request, text: str = Query(..., min_length
                     if chunk["type"] == "audio":
                         parts.append(chunk["data"])
                         yield chunk["data"]
-                _cache_audio(texto_limpo, b"".join(parts))
+                _cache_audio(audio_id, b"".join(parts))
 
             return StreamingResponse(audio_gen(), media_type="audio/mpeg", headers=AUDIO_HEADERS)
     except Exception:
@@ -377,7 +438,7 @@ async def gerar_audio_stream(request: Request, text: str = Query(..., min_length
     # 2ª Tentativa (Fallback no servidor): Google TTS Brasil, em thread para não travar o servidor
     try:
         audio_bytes = await run_in_threadpool(_gtts_bytes, texto_limpo)
-        _cache_audio(texto_limpo, audio_bytes)
+        _cache_audio(audio_id, audio_bytes)
         return StreamingResponse(io.BytesIO(audio_bytes), media_type="audio/mpeg", headers=AUDIO_HEADERS)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar áudio: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao gerar áudio.")

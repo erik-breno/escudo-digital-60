@@ -1,0 +1,10 @@
+# Dependências principais do backend (sem versão fixa).
+# As versões testadas ficam em requirements.txt.
+fastapi
+uvicorn
+google-genai>=1.51.0
+python-dotenv
+pydantic
+edge-tts
+gTTS
+httpx

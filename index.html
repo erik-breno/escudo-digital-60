@@ -1627,15 +1627,40 @@
 
     const pendingPreloads = new Set();
 
+    // Voz em duas etapas: o texto vai escondido no corpo de um POST e o áudio é pedido
+    // por um código. Assim o texto não aparece nos registros (logs) do servidor.
+    const speechIdCache = {};
+
+    async function prepareSpeech(cleanText) {
+      if (speechIdCache[cleanText]) return speechIdCache[cleanText];
+      const res = await fetch(`${API_BASE}/falar/preparar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText }),
+      });
+      if (!res.ok) throw new Error(`Erro ${res.status} ao preparar a voz`);
+      const { id } = await res.json();
+      if (!/^[0-9a-f]{32}$/.test(String(id))) throw new Error('Código de áudio inválido');
+      speechIdCache[cleanText] = id;
+      return id;
+    }
+
+    function speechAudioUrl(id) {
+      return `${API_BASE}/falar/${id}`;
+    }
+
     async function preloadSpeech(text) {
       const cleanText = formatSpeechText(text);
-      if (audioBlobCache[cleanText] || pendingPreloads.has(cleanText)) return;
+      if (audioBlobCache[cleanText] || pendingPreloads.has(cleanText) || !navigator.onLine) return;
       pendingPreloads.add(cleanText);
 
       try {
-        const streamUrl = `${API_BASE}/falar?text=${encodeURIComponent(cleanText)}`;
-        const res = await fetch(streamUrl);
-        if (!res.ok) return;
+        const id = await prepareSpeech(cleanText);
+        const res = await fetch(speechAudioUrl(id));
+        if (!res.ok) {
+          delete speechIdCache[cleanText]; // ex.: servidor reiniciou; prepara de novo na próxima vez
+          return;
+        }
         const blob = await res.blob();
         audioBlobCache[cleanText] = URL.createObjectURL(blob);
       } catch (_) {
@@ -1653,6 +1678,7 @@
     }
 
     function stopAllAudio() {
+      speakToken++; // cancela uma voz que ainda estava sendo preparada
       if (isDictating && recognition) {
         recognition.stop();
       }
@@ -1691,8 +1717,14 @@
       window.speechSynthesis.speak(utterance);
     }
 
+    // Áudio "mudo" tocado no toque do botão: libera o player no iPhone,
+    // que só deixa tocar som iniciado diretamente por um toque.
+    const SILENT_AUDIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+    let speakToken = 0;
+
     function speakText(text, btnElement = null, { auto = false } = {}) {
       stopAllAudio();
+      const token = ++speakToken;
 
       if (btnElement) {
         if (!btnElement.dataset.originalText) {
@@ -1703,7 +1735,6 @@
 
       const cleanText = formatSpeechText(text);
       const cachedUrl = audioBlobCache[cleanText];
-      const streamUrl = `${API_BASE}/falar?text=${encodeURIComponent(cleanText)}`;
 
       // Sem internet e sem áudio guardado: usa direto a voz do próprio celular
       if (!cachedUrl && !navigator.onLine) {
@@ -1715,32 +1746,55 @@
         activeAudioBtn.innerText = cachedUrl ? "🔊 Falando..." : "⏳ Preparando voz...";
       }
 
-      ttsPlayer.onplaying = () => {
-        if (activeAudioBtn) {
-          activeAudioBtn.innerText = "🔊 Falando...";
+      const playUrl = (url) => {
+        ttsPlayer.onplaying = () => {
+          if (activeAudioBtn) {
+            activeAudioBtn.innerText = "🔊 Falando...";
+          }
+        };
+        ttsPlayer.onended = () => {
+          resetAudioBtn();
+        };
+        ttsPlayer.onerror = () => {
+          if (token !== speakToken) return;
+          delete speechIdCache[cleanText];
+          fallbackBrowserSpeech(cleanText);
+        };
+
+        ttsPlayer.src = url;
+        const playPromise = ttsPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise.catch((err) => {
+            if (token !== speakToken) return;
+            // Leitura automática bloqueada pelo navegador: a pessoa toca no botão "Ouvir"
+            if (auto && err && err.name === 'NotAllowedError') {
+              resetAudioBtn();
+              return;
+            }
+            if (err && err.name === 'AbortError') return; // trocou de áudio no meio
+            fallbackBrowserSpeech(cleanText);
+          });
         }
       };
 
-      ttsPlayer.onended = () => {
-        resetAudioBtn();
-      };
-
-      ttsPlayer.onerror = () => {
-        fallbackBrowserSpeech(cleanText);
-      };
-
-      ttsPlayer.src = cachedUrl || streamUrl;
-      const playPromise = ttsPlayer.play();
-      if (playPromise !== undefined) {
-        playPromise.catch((err) => {
-          // Leitura automática bloqueada pelo navegador: a pessoa toca no botão "Ouvir"
-          if (auto && err && err.name === 'NotAllowedError') {
-            resetAudioBtn();
-            return;
-          }
-          fallbackBrowserSpeech(cleanText);
-        });
+      if (cachedUrl) {
+        playUrl(cachedUrl);
+        return;
       }
+
+      if (!auto) {
+        ttsPlayer.onerror = null;
+        ttsPlayer.src = SILENT_AUDIO;
+        ttsPlayer.play().catch(() => {});
+      }
+
+      prepareSpeech(cleanText)
+        .then((id) => {
+          if (token === speakToken) playUrl(speechAudioUrl(id));
+        })
+        .catch(() => {
+          if (token === speakToken) fallbackBrowserSpeech(cleanText);
+        });
     }
 
     function getScenarioSpeechText(idx) {
