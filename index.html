@@ -575,6 +575,44 @@
       display: none !important;
     }
 
+    /* Títulos recebem foco ao trocar de tela (para leitores de tela), sem contorno visual */
+    h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus {
+      outline: none;
+    }
+
+    .risk-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 12px;
+      margin-bottom: 16px;
+      border-radius: 14px;
+      font-size: calc(26px * var(--font-scale));
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .risk-badge-alto { background-color: var(--danger); }
+    .risk-badge-medio { background-color: var(--warning); }
+    .risk-badge-baixo { background-color: var(--success); }
+
+    body.high-contrast .risk-badge {
+      color: #000000;
+    }
+
+    .btn-share {
+      background-color: #128c4a;
+      color: #ffffff;
+    }
+
+    body.high-contrast .btn-share {
+      background-color: #4ade80;
+      color: #000000;
+    }
+
     footer {
       text-align: center;
       font-size: calc(14px * var(--font-scale));
@@ -620,12 +658,15 @@
         🔊 Ouvir explicação desta tela
       </button>
 
-      <button class="action-card action-card-primary" onclick="startSimulator(0)">
+      <button class="action-card action-card-primary" onclick="resumeSimulator()">
         <span class="action-emoji">🛡️</span>
         <span>
           <span class="action-title">1. Simulador de Golpes</span>
-          <span class="action-desc">Pratique com 5 exemplos reais do WhatsApp e SMS</span>
+          <span class="action-desc" id="sim-home-desc">Pratique com 5 exemplos reais do WhatsApp e SMS</span>
         </span>
+      </button>
+      <button class="btn btn-secondary hidden" id="btn-restart-sim" style="margin-top: -4px; min-height: 48px;" onclick="startSimulator(0)">
+        🔄 Recomeçar o treino do início
       </button>
 
       <button class="action-card action-card-secondary" onclick="showScreen('screen-detective')">
@@ -745,7 +786,7 @@
         🔎 Analisar Agora
       </button>
 
-      <div id="detective-result" class="hidden" style="margin-top: 20px;"></div>
+      <div id="detective-result" class="hidden" style="margin-top: 20px;" role="status" aria-live="polite" aria-atomic="true"></div>
 
       <button class="btn btn-secondary" style="margin-top: 10px;" onclick="goHome()">
         ⬅️ Voltar ao Início
@@ -962,6 +1003,25 @@
     let currentFontLevel = 0;
     let lastFeedbackSpeech = "";
 
+    // Preferências e progresso salvos no próprio celular (localStorage)
+    const STORAGE_KEY = 'escudo-digital-60';
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveState(patch) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...loadState(), ...patch }));
+      } catch (_) {
+        // Modo privado ou armazenamento cheio: o app segue funcionando sem salvar
+      }
+    }
+
     // ==========================================
     // 2. ACESSIBILIDADE E ÁUDIO INSTANTÂNEO (PRE-FETCH)
     // ==========================================
@@ -1018,16 +1078,22 @@
       resetAudioBtn();
     }
 
-    function toggleFontSize() {
-      currentFontLevel = (currentFontLevel + 1) % 3;
+    function applyFontLevel(level) {
       const scales = [1, 1.18, 1.35];
       const labels = ["Normal", "Grande", "Gigante"];
+      currentFontLevel = scales[level] ? level : 0;
       document.documentElement.style.setProperty('--font-scale', scales[currentFontLevel]);
       document.getElementById('font-label').innerText = labels[currentFontLevel];
     }
 
+    function toggleFontSize() {
+      applyFontLevel((currentFontLevel + 1) % 3);
+      saveState({ fontLevel: currentFontLevel });
+    }
+
     function toggleContrast() {
-      document.body.classList.toggle('high-contrast');
+      const on = document.body.classList.toggle('high-contrast');
+      saveState({ highContrast: on });
     }
 
     function fallbackBrowserSpeech(cleanText) {
@@ -1040,7 +1106,7 @@
       window.speechSynthesis.speak(utterance);
     }
 
-    function speakText(text, btnElement = null) {
+    function speakText(text, btnElement = null, { auto = false } = {}) {
       stopAllAudio();
 
       if (btnElement) {
@@ -1075,7 +1141,12 @@
       ttsPlayer.src = cachedUrl || streamUrl;
       const playPromise = ttsPlayer.play();
       if (playPromise !== undefined) {
-        playPromise.catch(() => {
+        playPromise.catch((err) => {
+          // Leitura automática bloqueada pelo navegador: a pessoa toca no botão "Ouvir"
+          if (auto && err && err.name === 'NotAllowedError') {
+            resetAudioBtn();
+            return;
+          }
           fallbackBrowserSpeech(cleanText);
         });
       }
@@ -1101,13 +1172,45 @@
     // ==========================================
     // 3. NAVEGAÇÃO ENTRE TELAS E PRÉ-CARREGAMENTO
     // ==========================================
-    function showScreen(screenId) {
+    // Histórico: o botão "voltar" do celular volta para o Início em vez de fechar o app.
+    // Fica no máximo uma entrada acima do Início; telas seguintes substituem a atual.
+    function currentHistoryScreen() {
+      return (history.state && history.state.screen) || 'screen-home';
+    }
+
+    function showScreen(screenId, { fromHistory = false } = {}) {
+      if (!fromHistory) {
+        const current = currentHistoryScreen();
+        if (screenId === 'screen-home') {
+          if (current !== 'screen-home') {
+            history.back(); // o evento popstate mostra o Início
+            return;
+          }
+        } else if (current === 'screen-home') {
+          history.pushState({ screen: screenId }, '');
+        } else {
+          history.replaceState({ screen: screenId }, '');
+        }
+      }
+
       stopAllAudio();
       ['screen-home', 'screen-sim', 'screen-feedback', 'screen-detective', 'screen-emergency'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
-      document.getElementById(screenId).classList.remove('hidden');
+      const screen = document.getElementById(screenId);
+      screen.classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // Leva o foco ao título da nova tela (leitores de tela anunciam a mudança)
+      const heading = screen.querySelector('h1, h2');
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      }
+
+      if (screenId === 'screen-home') {
+        updateSimulatorHomeButton();
+      }
 
       if (screenId === 'screen-home') {
         preloadSpeech(HOME_SPEECH);
@@ -1124,7 +1227,20 @@
       showScreen('screen-home');
     }
 
+    window.addEventListener('popstate', (event) => {
+      const target = (event.state && event.state.screen) || 'screen-home';
+      showScreen(target, { fromHistory: true });
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
+      const saved = loadState();
+      applyFontLevel(saved.fontLevel || 0);
+      if (saved.highContrast) {
+        document.body.classList.add('high-contrast');
+      }
+      history.replaceState({ screen: 'screen-home' }, '');
+      updateSimulatorHomeButton();
+
       fetch("https://escudo-digital-60.onrender.com/").catch(() => {});
       preloadSpeech(HOME_SPEECH);
     });
@@ -1132,8 +1248,31 @@
     // ==========================================
     // 4. LÓGICA DO SIMULADOR
     // ==========================================
+    function getSavedScenarioIdx() {
+      const idx = Number(loadState().scenarioIdx);
+      return Number.isInteger(idx) && idx >= 0 && idx < scenarios.length ? idx : 0;
+    }
+
+    function updateSimulatorHomeButton() {
+      const idx = getSavedScenarioIdx();
+      const desc = document.getElementById('sim-home-desc');
+      const restartBtn = document.getElementById('btn-restart-sim');
+      if (idx > 0) {
+        desc.textContent = `Continuar do cenário ${idx + 1} de ${scenarios.length}`;
+        restartBtn.classList.remove('hidden');
+      } else {
+        desc.textContent = `Pratique com ${scenarios.length} exemplos reais do WhatsApp e SMS`;
+        restartBtn.classList.add('hidden');
+      }
+    }
+
+    function resumeSimulator() {
+      startSimulator(getSavedScenarioIdx());
+    }
+
     function startSimulator(idx) {
       currentScenarioIdx = idx;
+      saveState({ scenarioIdx: idx });
       const sc = scenarios[idx];
 
       document.getElementById('sim-progress').innerText = `Cenário ${idx + 1} de ${scenarios.length}`;
@@ -1182,6 +1321,10 @@
       } else {
         nextBtn.classList.add('hidden');
       }
+
+      // Respondeu: da próxima vez continua no cenário seguinte (ou recomeça ao terminar todos)
+      const nextIdx = currentScenarioIdx + 1;
+      saveState({ scenarioIdx: nextIdx < scenarios.length ? nextIdx : 0 });
 
       lastFeedbackSpeech = `${option.resultTitle}. ${option.resultSummary}. Sinais de alerta: ${scenario.tips.join(". ")}`;
       showScreen('screen-feedback');
@@ -1248,6 +1391,18 @@
         "CAIXA ECONOMICA: Seu acesso sera bloqueado hoje. Clique no link http://atualiza-caixa-seguro.net e confirme sua senha e chave Pix para evitar multa.";
     }
 
+    async function shareResult(text) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Escudo Digital 60+', text });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return; // a pessoa cancelou
+        }
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    }
+
     async function analyzeMessage() {
       const rawText = document.getElementById('suspect-input').value.trim();
       const resultDiv = document.getElementById('detective-result');
@@ -1287,16 +1442,20 @@
 
         const data = await response.json();
 
-        preloadSpeech(data.texto_para_audio);
-
         let boxClass = "alert-success";
         let icon = "✅";
+        let riskKey = "baixo";
+        let riskLabel = "PARECE SEGURO";
         if (data.nivel_risco === "ALTO") {
           boxClass = "alert-danger";
           icon = "🚨";
+          riskKey = "alto";
+          riskLabel = "É GOLPE";
         } else if (data.nivel_risco === "MEDIO") {
           boxClass = "alert-warning";
           icon = "⚠️";
+          riskKey = "medio";
+          riskLabel = "CUIDADO";
         }
 
         // Monta o resultado com textContent: o conteúdo vindo da IA (que pode repetir
@@ -1304,8 +1463,13 @@
         const box = document.createElement('div');
         box.className = `alert-box ${boxClass}`;
 
+        const badge = document.createElement('div');
+        badge.className = `risk-badge risk-badge-${riskKey}`;
+        badge.textContent = `${icon} ${riskLabel}`;
+        box.appendChild(badge);
+
         const title = document.createElement('h3');
-        title.textContent = `${icon} ${String(data.titulo_alerta || '')}`;
+        title.textContent = String(data.titulo_alerta || '');
         box.appendChild(title);
 
         const list = document.createElement('ul');
@@ -1332,7 +1496,24 @@
         audioBtn.addEventListener('click', () => speakText(speech, audioBtn));
         box.appendChild(audioBtn);
 
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'btn btn-share';
+        shareBtn.textContent = '📲 Mandar este resultado para um familiar';
+        const shareText =
+          `🛡️ Escudo Digital 60+ analisou uma mensagem que recebi.\n` +
+          `Resultado: ${icon} ${riskLabel} — ${String(data.titulo_alerta || '')}\n` +
+          `O que fazer: ${String(data.acao_recomendada || '')}\n\n` +
+          `Pode me ajudar a conferir?\n${location.origin}${location.pathname}`;
+        shareBtn.addEventListener('click', () => shareResult(shareText));
+        box.appendChild(shareBtn);
+
         resultDiv.replaceChildren(box);
+
+        // Lê o resultado automaticamente se a pessoa ainda estiver nesta tela.
+        // Se o navegador bloquear a leitura automática, o botão "Ouvir" continua disponível.
+        if (!document.getElementById('screen-detective').classList.contains('hidden')) {
+          speakText(speech, audioBtn, { auto: true });
+        }
       } catch (error) {
         resultDiv.innerHTML = `
           <div class="alert-box alert-warning">
