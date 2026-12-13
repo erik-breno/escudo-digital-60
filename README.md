@@ -3,7 +3,7 @@
 > PWA gratuita que ajuda pessoas idosas a reconhecer e evitar golpes no celular.
 > Projeto do **PET-IEG / UFOPA** (Santarém, PA).
 
-**[▶️ Acessar a demo](https://breno-max-lab.github.io/escudo-digital-60/)**
+**[▶️ Acessar a demo](https://erik-breno.github.io/escudo-digital-60/)**
 
 ## O problema
 
@@ -36,7 +36,7 @@ index.html + sw.js   ── HTTPS ──▶  FastAPI
 ## Como rodar localmente
 
 ```bash
-git clone https://github.com/Breno-max-lab/escudo-digital-60.git
+git clone https://github.com/erik-breno/escudo-digital-60.git
 cd escudo-digital-60/backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
