@@ -11,6 +11,7 @@ on:
       - "dados/**"
       - "icons/**"
       - "tests-frontend/**"
+      - "ferramentas/**"
       - ".github/workflows/testes-frontend.yml"
   pull_request:
     paths:
@@ -22,6 +23,7 @@ on:
       - "dados/**"
       - "icons/**"
       - "tests-frontend/**"
+      - "ferramentas/**"
   workflow_dispatch:
 
 jobs:

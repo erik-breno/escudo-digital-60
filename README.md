@@ -18,7 +18,7 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 - **Leitura em voz alta:** voz neural em português para quem tem dificuldade de leitura.
 - **Acessibilidade:** alto contraste e ajuste do tamanho da fonte.
 - **Emergência:** telefones oficiais gratuitos para denúncia e ajuda.
-- **PWA:** instalável no celular, com service worker.
+- **PWA:** instalável no celular, com service worker. A tela **"Como instalar"** mostra o passo a passo para Android e iPhone, tem um botão "Instalar agora" quando o navegador permite e um **QR code** em tela cheia para projetar na oficina.
 - **"A análise estava certa?":** a pessoa avalia o resultado do Detetive; se disser que errou, recebe uma orientação de segurança.
 - **Contagem anônima de uso:** números para o relatório do PET, sem guardar mensagens nem quem usou.
 - **Modo Oficina:** teste antes e depois da oficina (sem nome, só um número) e questionário SUS, com relatório para a pesquisa.
@@ -50,6 +50,8 @@ js/conquistas.js      selos, níveis e certificado do simulador
 js/contato.js         contato de confiança
 js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
 js/oficina.js         Modo Oficina (teste antes/depois e questionário SUS)
+js/instalar.js        tela "Como instalar" e QR code em tela cheia
+icons/qr-app.svg      QR code do app (gerado por ferramentas/gerar_qr.py)
 dados/cenarios.json   cenários do simulador: veja dados/LEIA-ME.md para editar
 dados/oficina.json    perguntas do teste da oficina e do questionário SUS
 sw.js                 funcionamento sem internet (PWA)
@@ -80,7 +82,8 @@ Depois, abra `index.html` com um servidor estático (por exemplo `python -m http
 A cada envio ao GitHub, o **GitHub Actions** roda dois conjuntos de testes (aba *Actions* do repositório):
 
 - **Testes do backend** (`backend/tests`): API, proteção de dados, verificação de links, voz, contagem de uso, Modo Oficina, o arquivo de cenários e as contas da medição de precisão do Detetive.
-- **Testes da página** (`tests-frontend`): abrem o app num navegador de verdade (Playwright + Chromium), com o backend simulado. Cobrem as três telas, a acessibilidade, o contato de confiança e o funcionamento sem internet.
+- **Testes da página** (`tests-frontend`): abrem o app num navegador de verdade (Playwright + Chromium), com o backend simulado. Cobrem as três telas, o contato de confiança, o Modo Oficina, as conquistas e o funcionamento sem internet.
+- **Acessibilidade automática** (`tests-frontend/test_acessibilidade.py`): roda o [axe-core](https://github.com/dequelabs/axe-core) em todas as telas, nos temas claro, escuro e alto contraste, conferindo as regras da WCAG 2.2 (níveis A e AA): contraste, nomes de botões e links, rótulos, estrutura. Qualquer problema faz o teste falhar no GitHub. O axe acha cerca de metade dos problemas de acessibilidade; o teste com pessoas idosas continua necessário.
 
 Se um teste da página falhar, o GitHub guarda uma gravação passo a passo (*gravacoes-dos-testes*, na página da execução). Ela abre em [trace.playwright.dev](https://trace.playwright.dev).
 
@@ -130,7 +133,12 @@ Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes
    Use letras maiúsculas, números e hífen (3 a 20 caracteres). Um código difícil de adivinhar evita respostas de fora. Para encerrar: `update oficinas set ativa = false where codigo = '...';`
    *(Sem Supabase, os códigos vêm da variável `CODIGOS_OFICINA`, separados por vírgula.)*
 2. Prepare um **cartão para cada participante** com o código e um **número** (1, 2, 3...). **Não anote nomes** junto com os números.
-3. Opcional: um QR code com o endereço `https://erik-breno.github.io/escudo-digital-60/?oficina=CRAS-NOVA-2027` já abre o Modo Oficina com o código preenchido.
+3. Opcional: um QR code que já abre o Modo Oficina com o código preenchido. Para gerar:
+   ```bash
+   pip install -r ferramentas/requirements.txt
+   python ferramentas/gerar_qr.py --oficina CRAS-NOVA-2027
+   ```
+   Saem `qr-oficina-CRAS-NOVA-2027.svg` (para imprimir) e `.png` (para slides ou WhatsApp). O QR só do app fica na tela "Como instalar", com o botão de tela cheia para o projetor.
 
 **Na oficina**
 1. No início, cada pessoa toca em **"Participo de uma oficina do PET"** → código + número → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**. Nas mensagens com link, a pessoa também pode tocar no link: isso vale como resposta `link` (conta como erro) e entra na **taxa de cliques em links falsos** do relatório.

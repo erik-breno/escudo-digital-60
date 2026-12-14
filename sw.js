@@ -1,4 +1,4 @@
-const CACHE_NAME = 'escudo-digital-v22';
+const CACHE_NAME = 'escudo-digital-v23';
 const FONT_CACHE = 'escudo-digital-fontes-v1';
 const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [
@@ -13,6 +13,7 @@ const ASSETS_TO_CACHE = [
   './js/contato.js',
   './js/detetive.js',
   './js/oficina.js',
+  './js/instalar.js',
   './dados/cenarios.json',
   './dados/oficina.json',
   './manifest.json',
@@ -20,7 +21,8 @@ const ASSETS_TO_CACHE = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/qr-app.svg'
 ];
 
 self.addEventListener('install', (event) => {

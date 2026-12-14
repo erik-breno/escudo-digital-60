@@ -211,3 +211,10 @@ def test_eventos_do_link_e_do_certificado(client):
     assert _evento(client, "certificado").status_code == 204
     assert _evento(client, "simulador_link", "talvez").status_code == 400
     assert _total() == {"simulador_link:tocou": 1, "simulador_link:nao_tocou": 1, "certificado": 1}
+
+
+def test_eventos_da_instalacao(client):
+    assert _evento(client, "instalacao", "tela").status_code == 204
+    assert _evento(client, "instalacao", "instalado").status_code == 204
+    assert _evento(client, "instalacao", "outro").status_code == 400
+    assert _total() == {"instalacao:tela": 1, "instalacao:instalado": 1}

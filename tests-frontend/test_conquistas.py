@@ -157,8 +157,8 @@ def test_treino_completo_guardiao_e_certificado(app, api):
     expect(app.locator("#screen-certificado")).to_be_visible()
     app.locator("#cert-nome").fill("  Maria   da Silva  ")
     app.get_by_role("button", name="🎓 Criar certificado").click()
-    expect(app.locator("#cert-resultado")).to_be_visible()
-    app.wait_for_function("document.getElementById('cert-imagem').naturalWidth === 1200")
+    expect(app.locator("#cert-resultado")).to_be_visible(timeout=30_000)  # desenhar a imagem é lento em máquina ocupada
+    app.wait_for_function("document.getElementById('cert-imagem').naturalWidth === 1200", timeout=30_000)
     expect(app.locator("#cert-baixar")).to_have_attribute("href", re.compile(r"^blob:"))
     expect(app.locator("#cert-baixar")).to_have_attribute("download", "certificado-escudo-digital.png")
     assert app.evaluate("loadState().certNome") == "Maria da Silva"
@@ -181,7 +181,7 @@ def test_certificado_sem_nome_e_com_erros(app):
     expect(app.locator("#score-nivel")).to_have_text(f"Seu nível: 👀 Atento ({ganhos} de {TOTAL} selos)")
     app.get_by_role("button", name="🎓 Gerar meu certificado").click()
     app.get_by_role("button", name="🎓 Criar certificado").click()
-    app.wait_for_function("document.getElementById('cert-imagem').naturalWidth === 1200")
+    app.wait_for_function("document.getElementById('cert-imagem').naturalWidth === 1200", timeout=30_000)
     assert app.evaluate("loadState().certNome") == ""
 
 

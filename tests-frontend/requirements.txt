@@ -2,3 +2,5 @@
 playwright==1.66.0
 pytest==9.2.0
 pytest-playwright==0.10.0
+axe-playwright-python==0.1.10  # traz o axe-core (verificação de acessibilidade)
+segno==1.6.6                   # confere o QR code (ferramentas/gerar_qr.py)
