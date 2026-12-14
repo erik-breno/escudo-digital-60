@@ -11,7 +11,7 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 
 ## Funcionalidades
 
-- **Simulador de golpes:** cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta. Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
+- **Simulador de golpes:** 14 cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta. Cinco são golpes comuns no Pará (Bolsa Família, conta de luz, IPVA, falso advogado e vaga de emprego falsa) e aparecem com a etiqueta "📍 Golpe comum no Pará". Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
 - **Conquistas:** cada golpe reconhecido vale um selo; os selos levam aos níveis Iniciante 🌱, Atento 👀, Protetor 🛡️ e Guardião Digital 🏆. Ao terminar o treino, a pessoa gera um **certificado** (imagem feita no próprio celular, com o nome opcional, que não sai do aparelho) para salvar ou compartilhar.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
 - **Proteção de dados (LGPD):** CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix (inclusive aleatórias e "Pix copia e cola") e nomes de pessoas em situações comuns ("meu nome é...", "Sr./Dona...", "Favorecido:") são mascarados no backend antes de chegar à IA. Nomes soltos, sem essas pistas, não são reconhecidos (ver `backend/privacidade.py`).
@@ -79,7 +79,7 @@ Depois, abra `index.html` com um servidor estático (por exemplo `python -m http
 
 A cada envio ao GitHub, o **GitHub Actions** roda dois conjuntos de testes (aba *Actions* do repositório):
 
-- **Testes do backend** (`backend/tests`): API, proteção de dados, verificação de links, voz, contagem de uso e o arquivo de cenários.
+- **Testes do backend** (`backend/tests`): API, proteção de dados, verificação de links, voz, contagem de uso, Modo Oficina, o arquivo de cenários e as contas da medição de precisão do Detetive.
 - **Testes da página** (`tests-frontend`): abrem o app num navegador de verdade (Playwright + Chromium), com o backend simulado. Cobrem as três telas, a acessibilidade, o contato de confiança e o funcionamento sem internet.
 
 Se um teste da página falhar, o GitHub guarda uma gravação passo a passo (*gravacoes-dos-testes*, na página da execução). Ela abre em [trace.playwright.dev](https://trace.playwright.dev).
@@ -151,6 +151,17 @@ Se o wi-fi cair, as respostas ficam guardadas no celular e são enviadas sozinha
 Acrescente `&oficina=CRAS-NOVA-2027` para ver uma oficina só. As médias consideram só quem respondeu o teste **completo**; o ganho, só quem fez **os dois** testes.
 
 > 📚 **Para o relatório e os artigos:** as perguntas do teste e a redação do SUS estão em [`dados/oficina.json`](dados/oficina.json). O SUS foi escrito em linguagem simples para o público 60+; confiram com o orientador e citem a versão em português usada como referência. Num item do teste, o campo `link` indica o endereço da mensagem que vira link tocável (escrito igual ao da `mensagem`). **Não mudem as perguntas no meio da coleta**: os resultados antes × depois deixam de ser comparáveis.
+
+## Precisão do Detetive
+
+A pasta [`backend/avaliacao`](backend/avaliacao/LEIA-ME.md) mede quantas vezes o Detetive acerta. O programa passa um conjunto de mensagens já classificadas (golpe ou não) pelo mesmo caminho do app e calcula a acurácia, a sensibilidade, a especificidade e a precisão, com intervalo de confiança:
+
+```bash
+cd backend
+python avaliacao/avaliar_detetive.py
+```
+
+As 40 mensagens do repositório foram escritas pela equipe. Antes de publicar números, acrescente mensagens reais anonimizadas (veja o LEIA-ME da pasta).
 
 ## Próximos passos
 

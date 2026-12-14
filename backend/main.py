@@ -504,7 +504,7 @@ async def analisar_mensagem(req: AnalyzeRequest, request: Request):
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Erro ao processar imagem enviada: {str(e)}")
 
-    candidate_models = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+    candidate_models = MODELOS_IA
     last_error = None
 
     config_kwargs = dict(
@@ -552,6 +552,8 @@ async def analisar_mensagem(req: AnalyzeRequest, request: Request):
 
 
 MODEL_TIMEOUT_S = 30
+# Modelos do Gemini, em ordem: se o primeiro falhar, tenta o seguinte
+MODELOS_IA = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
 AUDIO_CACHE_MAX = 200
 AUDIO_CACHE: "OrderedDict[str, bytes]" = OrderedDict()
 AUDIO_HEADERS = {"Cache-Control": "public, max-age=86400"}

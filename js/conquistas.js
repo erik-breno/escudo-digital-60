@@ -8,12 +8,18 @@
 // ==========================================
 // SELOS E NÍVEIS
 // ==========================================
+// Níveis proporcionais ao número de cenários: com 9 cenários, 3, 6 e 9 selos;
+// com 14, 5, 10 e 14. Assim continuam justos quando entram cenários novos.
 const NIVEIS = [
-  { nome: 'Iniciante', emoji: '🌱', minimo: 0 },
-  { nome: 'Atento', emoji: '👀', minimo: 3 },
-  { nome: 'Protetor', emoji: '🛡️', minimo: 6 },
-  { nome: 'Guardião Digital', emoji: '🏆', minimo: Infinity }, // todos os selos
+  { nome: 'Iniciante', emoji: '🌱', fracao: 0 },
+  { nome: 'Atento', emoji: '👀', fracao: 1 / 3 },
+  { nome: 'Protetor', emoji: '🛡️', fracao: 2 / 3 },
+  { nome: 'Guardião Digital', emoji: '🏆', fracao: 1 }, // todos os selos
 ];
+
+function minimoDoNivel(nivel, total) {
+  return Math.ceil(nivel.fracao * total - 1e-9);
+}
 
 // Só conta selos de cenários que ainda existem no arquivo
 function selosGanhos() {
@@ -22,8 +28,8 @@ function selosGanhos() {
 }
 
 function nivelPara(ganhos, total) {
-  if (total && ganhos >= total) return NIVEIS[NIVEIS.length - 1];
-  return NIVEIS.filter((n) => ganhos >= n.minimo).pop();
+  if (!total) return NIVEIS[0];
+  return NIVEIS.filter((n) => ganhos >= minimoDoNivel(n, total)).pop();
 }
 
 function resumoNivel() {
@@ -32,13 +38,12 @@ function resumoNivel() {
   const nivel = nivelPara(ganhos, total);
   const idx = NIVEIS.indexOf(nivel);
   const proximo = idx < NIVEIS.length - 1 ? NIVEIS[idx + 1] : null;
-  const minimoProximo = proximo ? Math.min(proximo.minimo, total) : null;
   return {
     total,
     ganhos,
     nivel,
     proximo,
-    faltam: proximo ? Math.max(minimoProximo - ganhos, 0) : 0,
+    faltam: proximo ? Math.max(minimoDoNivel(proximo, total) - ganhos, 0) : 0,
   };
 }
 

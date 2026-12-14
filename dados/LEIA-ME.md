@@ -23,6 +23,7 @@ O número do cenário ("Cenário 10 de 10") é calculado pelo app. O título (`t
 | `subsender` | Texto pequeno embaixo do remetente. Ex.: `"Número desconhecido"` |
 | `message` | A mensagem do golpista, do jeito que chega no celular. Endereços que começam com `http://` ou `https://` aparecem sublinhados e podem ser tocados: tocar conta como cair no golpe |
 | `linkDica` | Obrigatório se a `message` tiver link. Explicação que aparece quando a pessoa toca no link. Ex.: `"Esse endereço não é do banco..."` |
+| `regiao` | Opcional. Para golpes do mapeamento regional: aparece a etiqueta "📍 Golpe comum no ..." Ex.: `"Pará"` |
 | `selo` | O selo ganho ao acertar o cenário: `{ "emoji": "🎁", "nome": "Imune a Prêmio Falso" }`. Cada cenário precisa de um nome de selo diferente |
 | `options` | As respostas que a pessoa pode escolher (veja abaixo). Mínimo de 2 |
 | `highlights` | Trechos da mensagem que ficam marcados em amarelo depois da resposta. **Cada trecho precisa estar escrito igual na `message`**, com os mesmos acentos, maiúsculas e espaços |

@@ -48,6 +48,10 @@ function startSimulator(idx) {
   const percent = Math.round(((idx + 1) / scenarios.length) * 100);
   document.getElementById('sim-progress-bar').style.width = `${percent}%`;
 
+  // Golpes do mapeamento regional ganham a etiqueta "Golpe comum no Pará"
+  const regiao = document.getElementById('sim-regiao');
+  regiao.textContent = sc.regiao ? `📍 Golpe comum no ${sc.regiao}` : '';
+  regiao.classList.toggle('hidden', !sc.regiao);
   document.getElementById('sim-title').innerText = sc.title;
   document.getElementById('sim-context').innerText = sc.context;
   document.getElementById('sim-avatar').innerText = sc.avatar;

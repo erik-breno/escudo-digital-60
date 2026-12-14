@@ -1,5 +1,6 @@
 """Link clicável no simulador e conquistas: selos, níveis e certificado."""
 
+import math
 import re
 
 from playwright.sync_api import expect
@@ -9,6 +10,9 @@ from conftest import CENARIOS
 TOTAL = len(CENARIOS)
 COM_LINK = [n for n, sc in enumerate(CENARIOS) if re.search(r"https?://", sc["message"])]
 SEM_LINK = [n for n in range(TOTAL) if n not in COM_LINK]
+# Níveis proporcionais: um terço dos selos para Atento, dois terços para Protetor
+ATENTO = math.ceil(TOTAL / 3)
+PROTETOR = math.ceil(2 * TOTAL / 3)
 
 
 def _opcao(cenario, segura):
@@ -90,33 +94,45 @@ def test_acertar_ganha_selo_uma_vez(app, api):
     expect(app.locator("#novo-selo")).to_be_hidden()
 
 
-def test_sobe_de_nivel_com_tres_selos(app):
-    for n in range(2):
+def test_niveis_proporcionais_ao_total(app):
+    def nivel(ganhos, total):
+        return app.evaluate(f"nivelPara({ganhos}, {total}).nome")
+    # Com 9 cenários: 3, 6 e 9 selos (como no começo do projeto)
+    assert [nivel(g, 9) for g in (0, 2, 3, 5, 6, 8, 9)] == [
+        "Iniciante", "Iniciante", "Atento", "Atento", "Protetor", "Protetor", "Guardião Digital"]
+    # Com 14: 5, 10 e 14
+    assert [nivel(g, 14) for g in (4, 5, 9, 10, 13, 14)] == [
+        "Iniciante", "Atento", "Atento", "Protetor", "Protetor", "Guardião Digital"]
+    assert nivel(0, 0) == "Iniciante"
+
+
+def test_sobe_de_nivel(app):
+    for n in range(ATENTO - 1):
         _abrir_cenario(app, n)
         _responder(app, n)
     expect(app.locator("#novo-selo")).not_to_contain_text("subiu")
-    _abrir_cenario(app, 2)
-    _responder(app, 2)
+    _abrir_cenario(app, ATENTO - 1)
+    _responder(app, ATENTO - 1)
     expect(app.locator("#novo-selo")).to_contain_text("Você subiu para o nível 👀 Atento.")
 
 
 def test_tela_de_conquistas(app):
     expect(app.locator("#btn-conquistas")).to_have_text(f"🏅 Minhas conquistas: 🌱 Iniciante (0 de {TOTAL} selos)")
-    for n in range(4):
+    for n in range(ATENTO):
         _abrir_cenario(app, n)
         _responder(app, n)
     app.get_by_role("button", name="🏠 Voltar ao Início").click()
-    expect(app.locator("#btn-conquistas")).to_have_text(f"🏅 Minhas conquistas: 👀 Atento (4 de {TOTAL} selos)")
+    expect(app.locator("#btn-conquistas")).to_have_text(f"🏅 Minhas conquistas: 👀 Atento ({ATENTO} de {TOTAL} selos)")
 
     app.locator("#btn-conquistas").click()
     expect(app.locator("#screen-conquistas")).to_be_visible()
     expect(app.locator("#nivel-nome")).to_have_text("Atento")
-    expect(app.locator("#nivel-contagem")).to_have_text(f"4 de {TOTAL} selos")
-    expect(app.locator("#nivel-proximo")).to_have_text("Faltam 2 selos para o nível 🛡️ Protetor.")
+    expect(app.locator("#nivel-contagem")).to_have_text(f"{ATENTO} de {TOTAL} selos")
+    expect(app.locator("#nivel-proximo")).to_have_text(f"Faltam {PROTETOR - ATENTO} selos para o nível 🛡️ Protetor.")
     expect(app.locator("#selos-grade li")).to_have_count(TOTAL)
-    expect(app.locator("#selos-grade li.selo-ganho")).to_have_count(4)
+    expect(app.locator("#selos-grade li.selo-ganho")).to_have_count(ATENTO)
     expect(app.locator("#selos-grade li").nth(0)).to_contain_text(CENARIOS[0]["selo"]["nome"])
-    expect(app.locator("#selos-grade li").nth(5)).to_contain_text("🔒 Ainda não")
+    expect(app.locator("#selos-grade li").nth(ATENTO)).to_contain_text("🔒 Ainda não")
     # Certificado só depois do treino completo
     expect(app.locator("#btn-abrir-certificado")).to_be_hidden()
     expect(app.locator("#certificado-dica")).to_be_visible()
@@ -160,8 +176,9 @@ def test_treino_completo_guardiao_e_certificado(app, api):
 
 
 def test_certificado_sem_nome_e_com_erros(app):
-    _treino_completo(app, erros={0, 1, 2, 3})
-    expect(app.locator("#score-nivel")).to_have_text(f"Seu nível: 👀 Atento ({TOTAL - 4} de {TOTAL} selos)")
+    ganhos = PROTETOR - 1  # um selo antes de Protetor
+    _treino_completo(app, erros=set(range(TOTAL - ganhos)))
+    expect(app.locator("#score-nivel")).to_have_text(f"Seu nível: 👀 Atento ({ganhos} de {TOTAL} selos)")
     app.get_by_role("button", name="🎓 Gerar meu certificado").click()
     app.get_by_role("button", name="🎓 Criar certificado").click()
     app.wait_for_function("document.getElementById('cert-imagem').naturalWidth === 1200")

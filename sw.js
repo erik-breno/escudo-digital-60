@@ -1,4 +1,4 @@
-const CACHE_NAME = 'escudo-digital-v21';
+const CACHE_NAME = 'escudo-digital-v22';
 const FONT_CACHE = 'escudo-digital-fontes-v1';
 const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [

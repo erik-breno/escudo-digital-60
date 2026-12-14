@@ -104,3 +104,15 @@ def test_aviso_se_os_cenarios_nao_carregarem(page, site, api):
     page.get_by_role("button", name="1. Simulador de Golpes").click()
     expect(page.locator("#sim-progress")).to_have_text(f"Cenário 1 de {TOTAL}")
     assert erros == []
+
+
+def test_etiqueta_dos_golpes_regionais(app):
+    regionais = [n for n, sc in enumerate(CENARIOS) if sc.get("regiao")]
+    assert regionais, "nenhum cenário regional"
+    app.evaluate(f"startSimulator({regionais[0]})")
+    expect(app.locator("#sim-regiao")).to_be_visible()
+    expect(app.locator("#sim-regiao")).to_have_text(f"📍 Golpe comum no {CENARIOS[regionais[0]]['regiao']}")
+    # Cenário sem região: a etiqueta some
+    comum = next(n for n, sc in enumerate(CENARIOS) if not sc.get("regiao"))
+    app.evaluate(f"startSimulator({comum})")
+    expect(app.locator("#sim-regiao")).to_be_hidden()

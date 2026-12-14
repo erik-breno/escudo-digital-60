@@ -14,7 +14,7 @@ ARQUIVO = Path(__file__).resolve().parents[2] / "dados" / "cenarios.json"
 
 CAMPOS_CENARIO = {"id", "title", "context", "avatar", "sender", "subsender", "message", "options", "highlights",
                   "tips", "selo"}
-CAMPOS_OPCIONAIS = {"linkDica"}
+CAMPOS_OPCIONAIS = {"linkDica", "regiao"}
 URL_RE = re.compile(r"https?://\S+")
 CAMPOS_OPCAO = {"text", "isSafe", "resultTitle", "resultSummary"}
 
@@ -48,6 +48,11 @@ def test_cenario_completo(n):
     # Link na mensagem: a pessoa pode tocar nele, então precisa da explicação
     if URL_RE.search(sc["message"]):
         assert sc.get("linkDica", "").strip(), f"{nome}: a mensagem tem link; escreva o 'linkDica'"
+
+    if "regiao" in sc:
+        assert isinstance(sc["regiao"], str) and 2 <= len(sc["regiao"].strip()) <= 30, (
+            f"{nome}: 'regiao' é o nome curto do lugar, ex.: \"Pará\""
+        )
 
     for campo in ("title", "context", "avatar", "sender", "message"):
         assert isinstance(sc[campo], str) and sc[campo].strip(), f"{nome}: '{campo}' está vazio"

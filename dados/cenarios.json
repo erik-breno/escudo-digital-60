@@ -341,5 +341,196 @@
       "emoji": "🪪",
       "nome": "Dono dos Documentos"
     }
+  },
+  {
+    "id": "bolsa-familia-falso",
+    "title": "Cenário 10: Bolsa Família bloqueado",
+    "regiao": "Pará",
+    "context": "Você recebeu um SMS dizendo que o Bolsa Família da sua família vai ser cancelado se você não fizer um recadastramento hoje.",
+    "avatar": "🏠",
+    "sender": "BOLSA-FAM (SMS)",
+    "subsender": "Mensagem de texto",
+    "message": "AVISO: Seu Bolsa Familia sera CANCELADO por inconsistencia no CadUnico. Faca o recadastramento de emergencia em ate 24h para nao perder o beneficio: http://recadastro-cadunico-familia.com",
+    "options": [
+      {
+        "text": "Entrar no link e fazer o recadastramento com meus dados do Caixa Tem",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! É golpe do falso recadastramento",
+        "resultSummary": "Com os dados que você digitar no site falso, os golpistas entram no seu Caixa Tem e levam o dinheiro do benefício."
+      },
+      {
+        "text": "Não tocar no link e conferir no aplicativo do Bolsa Família ou ligar para o 121",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você protegeu o seu benefício!",
+        "resultSummary": "O Bolsa Família não manda SMS com link. Avisos de verdade aparecem no aplicativo do Bolsa Família e no extrato. Dúvidas: Disque Social 121, ligação gratuita, ou o CRAS do seu bairro."
+      }
+    ],
+    "highlights": [
+      "sera CANCELADO",
+      "recadastramento de emergencia em ate 24h",
+      "http://recadastro-cadunico-familia.com"
+    ],
+    "tips": [
+      "O Bolsa Família não envia SMS com link.",
+      "Recadastramento do CadÚnico é feito no CRAS, nunca por link.",
+      "Na dúvida, ligue de graça para o Disque Social 121."
+    ],
+    "selo": {
+      "emoji": "🏠",
+      "nome": "Guardião do Bolsa Família"
+    },
+    "linkDica": "O endereço recadastro-cadunico-familia.com não é do governo: sites oficiais terminam em .gov.br. O Bolsa Família não manda link por SMS; o recadastramento é feito no CRAS."
+  },
+  {
+    "id": "conta-luz-pix",
+    "title": "Cenário 11: Corte de energia com Pix",
+    "regiao": "Pará",
+    "context": "Você recebeu no WhatsApp uma mensagem com a logomarca da companhia de energia dizendo que o técnico vai cortar sua luz hoje.",
+    "avatar": "⚡",
+    "sender": "Equatorial Pará - Cobrança",
+    "subsender": "Conta sem selo de verificação",
+    "message": "Equatorial Para informa: consta 2 faturas em atraso no seu endereço. A equipe de corte esta a caminho HOJE. Para cancelar o corte, pague R$ 287,40 no Pix na chave do tecnico responsavel e mande o comprovante aqui.",
+    "options": [
+      {
+        "text": "Fazer o Pix para o técnico para a luz não ser cortada",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! É golpe da falsa cobrança de luz",
+        "resultSummary": "Os funcionários da Equatorial nunca recebem dinheiro em mãos nem por Pix de pessoa. O dinheiro iria direto para o golpista."
+      },
+      {
+        "text": "Não pagar e conferir as contas no aplicativo oficial da Equatorial ou na fatura de papel",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você não caiu na pressão!",
+        "resultSummary": "Confira se há contas atrasadas só pelos canais oficiais. Ao pagar por Pix, use o código da própria fatura e confira se quem recebe é a distribuidora de energia, e não uma pessoa."
+      }
+    ],
+    "highlights": [
+      "A equipe de corte esta a caminho HOJE",
+      "pague R$ 287,40 no Pix na chave do tecnico responsavel"
+    ],
+    "tips": [
+      "Companhia de energia não recebe Pix na chave de técnico ou de outra pessoa.",
+      "Logomarca e seus dados na mensagem não provam que ela é verdadeira.",
+      "Pressa e ameaça de corte 'hoje' são truques para você não pensar."
+    ],
+    "selo": {
+      "emoji": "⚡",
+      "nome": "Vigia da Conta de Luz"
+    }
+  },
+  {
+    "id": "ipva-detran-falso",
+    "title": "Cenário 12: IPVA com desconto",
+    "regiao": "Pará",
+    "context": "Você recebeu um SMS oferecendo um desconto grande para pagar o IPVA e as multas do seu carro ou moto.",
+    "avatar": "🚗",
+    "sender": "DETRAN-PA (SMS)",
+    "subsender": "Mensagem de texto",
+    "message": "DETRAN-PA: Seu veiculo possui IPVA e multas em aberto. Quite hoje com 70% de desconto e evite a apreensao do veiculo: http://detran-pa-quitacao.com",
+    "options": [
+      {
+        "text": "Aproveitar o desconto e pagar o boleto do link",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! É golpe do IPVA falso",
+        "resultSummary": "O boleto do site falso vai para a conta do golpista. O imposto continua sem pagar, e você perde o dinheiro."
+      },
+      {
+        "text": "Não tocar no link e emitir o boleto eu mesmo no site oficial, que termina em .pa.gov.br",
+        "isSafe": true,
+        "resultTitle": "✅ Excelente! Você fugiu do boleto falso!",
+        "resultSummary": "O boleto do IPVA é emitido pelo próprio dono do veículo, nos sites oficiais da Secretaria da Fazenda (Sefa-PA) ou do Detran-PA, que terminam em .pa.gov.br. Peça ajuda a alguém de confiança se precisar."
+      }
+    ],
+    "highlights": [
+      "70% de desconto",
+      "evite a apreensao do veiculo",
+      "http://detran-pa-quitacao.com"
+    ],
+    "tips": [
+      "Sites do governo do Pará terminam em .pa.gov.br.",
+      "Desconfie de descontos enormes com prazo de 'hoje'.",
+      "Emita o boleto você mesmo no site oficial, nunca por link de mensagem."
+    ],
+    "selo": {
+      "emoji": "🚗",
+      "nome": "Motorista Prevenido"
+    },
+    "linkDica": "O endereço detran-pa-quitacao.com é falso: os sites oficiais do Detran-PA e da Sefa-PA terminam em .pa.gov.br. Desconto de 70% com ameaça de apreensão é isca de golpista."
+  },
+  {
+    "id": "falso-advogado",
+    "title": "Cenário 13: Advogado com dinheiro do processo",
+    "regiao": "Pará",
+    "context": "Você tem um processo na Justiça. Chega uma mensagem de um número novo, com a foto e o nome do seu advogado, dizendo que você ganhou.",
+    "avatar": "⚖️",
+    "sender": "Dr. Ricardo Advocacia",
+    "subsender": "Número desconhecido",
+    "message": "Boa tarde! Aqui é do escritório do Dr. Ricardo. Seu processo foi ganho e o precatório de R$ 38.000,00 já foi liberado. Para o juiz assinar o alvará hoje, precisa pagar as custas de R$ 1.850,00 no Pix. Não comente com ninguém para não atrasar.",
+    "options": [
+      {
+        "text": "Pagar as custas no Pix para receber logo o dinheiro do processo",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! É o golpe do falso advogado",
+        "resultSummary": "Golpistas copiam a foto e o nome de advogados de verdade e usam dados reais dos processos. O Pix iria para a conta deles, e o dinheiro do processo não existe."
+      },
+      {
+        "text": "Não pagar e ligar para o meu advogado no número que eu já conheço",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você conferiu antes de pagar!",
+        "resultSummary": "Fale com seu advogado pelo telefone antigo ou vá ao escritório. Dinheiro de processo não é liberado com Pix de 'custas' pedido por mensagem."
+      }
+    ],
+    "highlights": [
+      "Seu processo foi ganho",
+      "precisa pagar as custas de R$ 1.850,00 no Pix",
+      "Não comente com ninguém"
+    ],
+    "tips": [
+      "Golpistas usam a foto, o nome e até os dados reais do seu processo.",
+      "Confirme sempre pelo número antigo do advogado ou no escritório.",
+      "Pedido de segredo ('não comente com ninguém') é sinal de golpe."
+    ],
+    "selo": {
+      "emoji": "⚖️",
+      "nome": "Atento na Justiça"
+    }
+  },
+  {
+    "id": "vaga-emprego-falsa",
+    "title": "Cenário 14: Vaga de emprego para a família",
+    "regiao": "Pará",
+    "context": "Você recebeu no WhatsApp uma oferta de emprego para seu neto, com salário bom, mas que pede um pagamento antes de começar.",
+    "avatar": "💼",
+    "sender": "RH Vagas Santarém",
+    "subsender": "Número desconhecido",
+    "message": "Vaga de auxiliar de serviços gerais em Santarém, salário R$ 2.400,00 + vale-alimentação. Sem experiência! Para garantir a vaga, pague hoje R$ 89,00 do exame admissional e do uniforme. Restam só 3 vagas!",
+    "options": [
+      {
+        "text": "Pagar os R$ 89,00 para garantir a vaga do meu neto",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! É golpe da vaga de emprego falsa",
+        "resultSummary": "A vaga não existe. Depois do primeiro pagamento, os golpistas pedem mais taxas e somem com o dinheiro."
+      },
+      {
+        "text": "Não pagar nada e procurar a empresa ou o SINE por conta própria",
+        "isSafe": true,
+        "resultTitle": "✅ Excelente! Você protegeu sua família!",
+        "resultSummary": "Empresa séria não cobra para contratar. Exame admissional e uniforme são pagos pelo patrão. Para procurar emprego, use o SINE ou a Carteira de Trabalho Digital."
+      }
+    ],
+    "highlights": [
+      "Sem experiência!",
+      "pague hoje R$ 89,00 do exame admissional e do uniforme",
+      "Restam só 3 vagas!"
+    ],
+    "tips": [
+      "Empresa de verdade não cobra para contratar.",
+      "Salário alto, sem experiência e com pressa: desconfie.",
+      "Procure vagas no SINE ou na Carteira de Trabalho Digital."
+    ],
+    "selo": {
+      "emoji": "💼",
+      "nome": "Caçador de Vaga Falsa"
+    }
   }
 ]

@@ -207,6 +207,13 @@ body.high-contrast .card {
   background-color: var(--danger-bg);
 }
 
+.inst-tag-regiao {
+  color: var(--warning);
+  background-color: var(--warning-bg);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 h1 {
   font-size: calc(26px * var(--font-scale));
   font-weight: 800;
