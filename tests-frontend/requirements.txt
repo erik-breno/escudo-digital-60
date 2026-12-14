@@ -1,0 +1,4 @@
+# Testes da página (Playwright). Ver conftest.py para rodar.
+playwright==1.66.0
+pytest==9.2.0
+pytest-playwright==0.10.0

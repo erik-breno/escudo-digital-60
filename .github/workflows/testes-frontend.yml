@@ -1,0 +1,49 @@
+name: Testes da página
+
+on:
+  push:
+    paths:
+      - "index.html"
+      - "sw.js"
+      - "manifest.json"
+      - "css/**"
+      - "js/**"
+      - "dados/**"
+      - "icons/**"
+      - "tests-frontend/**"
+      - ".github/workflows/testes-frontend.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "sw.js"
+      - "manifest.json"
+      - "css/**"
+      - "js/**"
+      - "dados/**"
+      - "icons/**"
+      - "tests-frontend/**"
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests-frontend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      # Se algum teste falhar, guarda a gravação (trace) para ver o que aconteceu
+      - run: python -m pytest -q --tracing retain-on-failure --output test-results
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gravacoes-dos-testes
+          path: tests-frontend/test-results
+          retention-days: 7

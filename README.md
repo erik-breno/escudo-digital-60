@@ -66,6 +66,22 @@ uvicorn main:app --reload
 
 Depois, abra `index.html` com um servidor estático (por exemplo `python -m http.server` na raiz) e aponte a URL do backend para `http://localhost:8000`.
 
+## Testes automáticos
+
+A cada envio ao GitHub, o **GitHub Actions** roda dois conjuntos de testes (aba *Actions* do repositório):
+
+- **Testes do backend** (`backend/tests`): API, proteção de dados, verificação de links, voz, contagem de uso e o arquivo de cenários.
+- **Testes da página** (`tests-frontend`): abrem o app num navegador de verdade (Playwright + Chromium), com o backend simulado. Cobrem as três telas, a acessibilidade, o contato de confiança e o funcionamento sem internet.
+
+Se um teste da página falhar, o GitHub guarda uma gravação passo a passo (*gravacoes-dos-testes*, na página da execução). Ela abre em [trace.playwright.dev](https://trace.playwright.dev).
+
+Para rodar no computador:
+
+```bash
+cd backend && pip install -r requirements-dev.txt && python -m pytest
+cd tests-frontend && pip install -r requirements.txt && python -m playwright install chromium && python -m pytest
+```
+
 ## Relatório de uso (PET)
 
 O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda e compartilhamentos. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.

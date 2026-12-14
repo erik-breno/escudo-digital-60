@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 backend/estatisticas.json
 backend/estatisticas.json.tmp
+tests-frontend/test-results/
