@@ -69,6 +69,9 @@
       <button class="btn btn-secondary btn-compact restart-sim hidden" id="btn-restart-sim" onclick="startSimulator(0)">
         🔄 Recomeçar o treino do início
       </button>
+      <button class="btn btn-secondary btn-compact btn-revisar hidden" id="btn-revisar-home" type="button" onclick="iniciarRevisao()">
+        🎯 Treinar só os que errei
+      </button>
       <button class="btn btn-secondary btn-compact btn-conquistas" id="btn-conquistas" type="button" onclick="abrirConquistas()">
         🏅 Minhas conquistas
       </button>
@@ -103,7 +106,7 @@
       <div class="progress-wrap">
         <div class="progress-label">
           <span id="sim-progress">Cenário 1 de 14</span>
-          <span>Treino Prático</span>
+          <span id="sim-modo">Treino Prático</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="sim-progress-bar" style="width: 20%;"></div>
@@ -164,11 +167,14 @@
       </button>
 
       <div id="score-box" class="score-box hidden">
-        <h3>🏁 Fim do treino!</h3>
+        <h3 id="score-titulo">🏁 Fim do treino!</h3>
         <span class="score-number" id="score-number"></span>
         <p id="score-message"></p>
         <p id="score-nivel" class="score-nivel"></p>
-        <button class="btn btn-primary btn-certificado" type="button" onclick="abrirCertificado()">
+        <button class="btn btn-primary btn-revisar-fim hidden" id="btn-revisar-fim" type="button" onclick="iniciarRevisao()">
+          🎯 Treinar só os que errei
+        </button>
+        <button class="btn btn-primary btn-certificado" id="btn-certificado-fim" type="button" onclick="abrirCertificado()">
           🎓 Gerar meu certificado
         </button>
       </div>

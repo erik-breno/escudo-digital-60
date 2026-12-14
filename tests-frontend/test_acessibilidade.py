@@ -61,6 +61,18 @@ def _fim_do_treino(page):
     expect(page.locator("#score-box")).to_be_visible()
 
 
+def _revisao(page):
+    page.evaluate(f"saveState({{ errados: {{ '{CENARIOS[0]['id']}': true }} }})")
+    page.evaluate("iniciarRevisao()")
+    expect(page.locator("#sim-progress")).to_have_text("Revisão 1 de 1")
+
+
+def _fim_da_revisao(page):
+    _revisao(page)
+    page.locator("#sim-options .btn-option").first.click()
+    expect(page.locator("#score-titulo")).to_have_text("🎯 Fim da revisão!")
+
+
 def _detetive_com_resultado(page):
     page.evaluate("showScreen('screen-detective')")
     page.locator("#suspect-input").fill("Mãe, troquei de número. Faz um Pix urgente pra mim?")
@@ -136,6 +148,8 @@ TELAS = {
     "simulador": _simulador,
     "resultado-com-selo": _resultado_com_selo,
     "fim-do-treino": _fim_do_treino,
+    "revisao-dos-errados": _revisao,
+    "fim-da-revisao": _fim_da_revisao,
     "detetive-com-resultado": _detetive_com_resultado,
     "detetive-com-print": _detetive_com_print,
     "emergencia": _emergencia,

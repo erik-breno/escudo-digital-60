@@ -225,3 +225,17 @@ def test_eventos_da_tarja_no_print(client):
     assert _evento(client, "print_tarja", "sem").status_code == 204
     assert _evento(client, "print_tarja", "talvez").status_code == 400
     assert _total() == {"print_tarja:com": 1, "print_tarja:sem": 1}
+
+
+def test_eventos_da_revisao_dos_errados(client):
+    assert _evento(client, "simulador_revisao", "iniciada").status_code == 204
+    assert _evento(client, "simulador_revisao", "concluida").status_code == 204
+    assert _evento(client, "simulador_revisao", "talvez").status_code == 400
+    assert _total() == {"simulador_revisao:iniciada": 1, "simulador_revisao:concluida": 1}
+
+
+def test_resultado_compartilhado_com_print_e_cadastro(client):
+    assert _evento(client, "resultado_compartilhado", "print").status_code == 204
+    assert _evento(client, "resultado_compartilhado", "cadastrar_contato").status_code == 204
+    assert _evento(client, "resultado_compartilhado", "email").status_code == 400
+    assert _total() == {"resultado_compartilhado:print": 1, "resultado_compartilhado:cadastrar_contato": 1}

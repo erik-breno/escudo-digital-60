@@ -269,6 +269,142 @@ async function shareResult(text) {
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
+// ==========================================
+// PERGUNTAR A ALGUÉM DE CONFIANÇA
+// ==========================================
+let ultimoParaFamiliar = null;          // dados do último resultado, para o familiar
+let voltarAoDetetiveAposContato = false; // veio do resultado para cadastrar um contato?
+
+// Links do golpista vão "desligados" (site[.]com) para o familiar não tocar sem querer
+const TLDS_COMUNS = 'com|net|org|br|xyz|info|online|site|app|top|io|me|co|cc|ly|link|club|shop|store|live|vip|biz';
+const LINK_RE = new RegExp(
+  `(?:https?:\\/\\/)?(?:www\\.)?((?:[a-z0-9-]+\\.)+(?:${TLDS_COMUNS}))\\b(\\/[^\\s]*)?`, 'gi');
+
+function desligarLinks(texto) {
+  return texto.replace(LINK_RE, (_inteiro, dominio, caminho) =>
+    dominio.replace(/\./g, '[.]') + (caminho && caminho.length > 1 ? '/...' : ''));
+}
+
+function textoParaFamiliar(nome) {
+  const r = ultimoParaFamiliar;
+  const partes = [
+    nome ? `Oi, ${nome}! Recebi uma mensagem e o Escudo Digital 60+ analisou.` : 'Recebi uma mensagem e o Escudo Digital 60+ analisou.',
+    `Resultado: ${r.resultado}`,
+    `O que fazer: ${r.acao}`,
+  ];
+  if (r.texto) {
+    const curto = r.texto.length > 500 ? `${r.texto.slice(0, 500)}...` : r.texto;
+    const desligado = desligarLinks(curto);
+    partes.push('', 'A mensagem que recebi:', `"${desligado}"`);
+    if (desligado !== curto) partes.push('(Os links foram desligados de propósito. Não tente abrir.)');
+  } else if (r.temPrint) {
+    partes.push('', 'Era um print. Vou te mandar a foto (com meus dados cobertos).');
+  }
+  partes.push('', 'Pode me ajudar a conferir antes de eu fazer qualquer coisa?');
+  return partes.join('\n');
+}
+
+// O print com as tarjas, como arquivo, para o menu "Compartilhar" do celular
+function arquivoDoPrint() {
+  const url = ultimoParaFamiliar && ultimoParaFamiliar.printComTarja;
+  if (!url || typeof File === 'undefined') return null;
+  const [cabecalho, b64] = url.split(',');
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const tipo = (cabecalho.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+  return new File([bytes], 'print-com-tarja.jpg', { type: tipo });
+}
+
+async function mandarPrintParaFamiliar(nome) {
+  const arquivo = arquivoDoPrint();
+  if (!arquivo) return;
+  trackEvent('resultado_compartilhado', 'print');
+  try {
+    await navigator.share({ files: [arquivo], text: textoParaFamiliar(nome) });
+  } catch (err) { /* a pessoa fechou o menu */ }
+}
+
+function renderContatoNoResultado(alvo) {
+  const box = alvo || document.getElementById('resultado-contato');
+  if (!box || !ultimoParaFamiliar) return;
+  const contact = getTrustedContact();
+  const filhos = [];
+
+  const titulo = document.createElement('p');
+  titulo.className = 'resultado-contato-titulo';
+  titulo.textContent = '👨‍👩‍👧 Na dúvida, pergunte a alguém de confiança antes de fazer qualquer coisa.';
+  filhos.push(titulo);
+
+  if (contact) {
+    const waBtn = document.createElement('a');
+    waBtn.className = 'btn btn-share';
+    waBtn.href = whatsappLink(contact.phone, textoParaFamiliar(contact.name));
+    waBtn.target = '_blank';
+    waBtn.rel = 'noopener';
+    waBtn.textContent = `💬 Mostrar a mensagem para ${contact.name}`;
+    waBtn.addEventListener('click', () => trackEvent('resultado_compartilhado', 'contato'));
+    filhos.push(waBtn);
+
+    const arquivo = arquivoDoPrint();
+    if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      const printBtn = document.createElement('button');
+      printBtn.type = 'button';
+      printBtn.className = 'btn btn-share';
+      printBtn.textContent = `📷 Mandar o print para ${contact.name}`;
+      printBtn.addEventListener('click', () => mandarPrintParaFamiliar(contact.name));
+      filhos.push(printBtn);
+    }
+
+    const callBtn = document.createElement('a');
+    callBtn.className = 'btn btn-trusted';
+    callBtn.href = `tel:+${contact.phone}`;
+    callBtn.dataset.ligacao = 'contato';
+    callBtn.textContent = `📞 Ligar para ${contact.name}`;
+    filhos.push(callBtn);
+  } else {
+    const cadastrar = document.createElement('button');
+    cadastrar.type = 'button';
+    cadastrar.className = 'btn btn-secondary';
+    cadastrar.textContent = '👨‍👩‍👧 Cadastrar alguém de confiança';
+    cadastrar.addEventListener('click', cadastrarContatoPeloDetetive);
+    filhos.push(cadastrar);
+  }
+
+  const outra = document.createElement('button');
+  outra.type = 'button';
+  outra.className = contact ? 'btn btn-secondary' : 'btn btn-share';
+  outra.textContent = contact ? '📲 Mandar para outra pessoa' : '📲 Mandar para um familiar';
+  outra.addEventListener('click', () => {
+    trackEvent('resultado_compartilhado', 'familiar');
+    shareResult(`${textoParaFamiliar('')}\n\n${location.origin}${location.pathname}`);
+  });
+  filhos.push(outra);
+
+  box.replaceChildren(...filhos);
+}
+
+// Leva ao formulário do contato e, depois de salvar, volta para o resultado
+function cadastrarContatoPeloDetetive() {
+  trackEvent('resultado_compartilhado', 'cadastrar_contato');
+  voltarAoDetetiveAposContato = true;
+  showScreen('screen-emergency');
+  editTrustedContact();
+  document.getElementById('trusted-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function voltarAoResultadoDoDetetive() {
+  if (!voltarAoDetetiveAposContato) return false;
+  voltarAoDetetiveAposContato = false;
+  showScreen('screen-detective');
+  renderContatoNoResultado();
+  const box = document.getElementById('resultado-contato');
+  if (box) {
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const primeiro = box.querySelector('a, button');
+    if (primeiro) primeiro.focus({ preventScroll: true });
+  }
+  return true;
+}
+
 // Pergunta se a análise acertou. A resposta vai só como contagem
 // (ex.: "errada_baixo"), nunca com a mensagem analisada.
 const RATING_REPLY = {
@@ -487,41 +623,20 @@ async function analyzeMessage() {
     audioBtn.addEventListener('click', () => speakText(speech, audioBtn));
     box.appendChild(audioBtn);
 
-    const shareBtn = document.createElement('button');
-    shareBtn.className = 'btn btn-share';
-    shareBtn.textContent = '📲 Mandar este resultado para um familiar';
-    const shareText =
-      `🛡️ Escudo Digital 60+ analisou uma mensagem que recebi.\n` +
-      `Resultado: ${icon} ${riskLabel} — ${String(data.titulo_alerta || '')}\n` +
-      `O que fazer: ${String(data.acao_recomendada || '')}\n\n` +
-      `Pode me ajudar a conferir?\n${location.origin}${location.pathname}`;
-    shareBtn.addEventListener('click', () => {
-      trackEvent('resultado_compartilhado', 'familiar');
-      shareResult(shareText);
-    });
-
-    const contact = getTrustedContact();
-    if (contact) {
-      const callBtn = document.createElement('a');
-      callBtn.className = 'btn btn-trusted';
-      callBtn.href = `tel:+${contact.phone}`;
-      callBtn.dataset.ligacao = 'contato';
-      callBtn.textContent = `📞 Ligar para ${contact.name}`;
-      box.appendChild(callBtn);
-
-      const waBtn = document.createElement('a');
-      waBtn.className = 'btn btn-share';
-      waBtn.href = whatsappLink(contact.phone, shareText);
-      waBtn.target = '_blank';
-      waBtn.rel = 'noopener';
-      waBtn.textContent = `💬 Mandar este resultado para ${contact.name}`;
-      waBtn.addEventListener('click', () => trackEvent('resultado_compartilhado', 'contato'));
-      box.appendChild(waBtn);
-
-      shareBtn.className = 'btn btn-secondary';
-      shareBtn.textContent = '📲 Mandar para outra pessoa';
-    }
-    box.appendChild(shareBtn);
+    // "Pergunte a alguém de confiança": botões montados à parte, para poderem
+    // ser refeitos quando a pessoa cadastra um contato e volta para cá
+    ultimoParaFamiliar = {
+      resultado: `${icon} ${riskLabel} — ${String(data.titulo_alerta || '')}`,
+      acao: String(data.acao_recomendada || ''),
+      texto: rawText,
+      temPrint: !!uploadedImageBase64,
+      printComTarja: uploadedImageBase64,
+    };
+    const contatoBox = document.createElement('div');
+    contatoBox.id = 'resultado-contato';
+    contatoBox.className = 'resultado-contato';
+    box.appendChild(contatoBox);
+    renderContatoNoResultado(contatoBox);
 
     box.appendChild(buildRatingBox(riskKey));
 

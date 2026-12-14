@@ -891,7 +891,7 @@ body.high-contrast .risk-badge {
 .mb-0 { margin-bottom: 0; }
 .section-title { margin: 20px 0 12px 0; }
 .list-title { margin-bottom: 8px; }
-.restart-sim { margin-top: -4px; }
+.restart-sim, .btn-revisar { margin-top: -4px; }
 
 .wa-subsender {
   font-size: 0.8em;
@@ -1171,6 +1171,18 @@ body.high-contrast .msg-link {
 }
 
 .btn-certificado { margin: 14px 0 0 0; }
+.btn-revisar-fim { margin: 14px 0 0 0; }
+
+/* Resultado do Detetive: pedir ajuda a alguém de confiança */
+.resultado-contato {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--border-color);
+}
+.resultado-contato-titulo {
+  font-weight: 700;
+  margin: 0 0 10px 0;
+}
 
 .nivel-box {
   display: flex;

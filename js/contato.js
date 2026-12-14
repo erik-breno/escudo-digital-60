@@ -89,6 +89,8 @@ function saveTrustedContact(event) {
 
   saveState({ trustedContact: { name, phone } });
   renderTrustedContact();
+  // Veio do resultado do Detetive? Volta para lá, já com os botões do contato
+  if (voltarAoResultadoDoDetetive()) return;
   document.getElementById('trusted-call').focus();
 }
 

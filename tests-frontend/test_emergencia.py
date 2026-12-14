@@ -1,5 +1,7 @@
 """Tela de Emergência e contato de confiança."""
 
+from urllib.parse import unquote
+
 from playwright.sync_api import expect
 
 
@@ -60,7 +62,7 @@ def test_contato_aparece_no_resultado_do_detetive(app, api):
     app.locator("#btn-analyze").click()
     resultado = app.locator("#detective-result")
     expect(resultado.get_by_role("link", name="📞 Ligar para Ana")).to_have_attribute("href", "tel:+5593991234567")
-    resultado.get_by_role("link", name="💬 Mandar este resultado para Ana").click()
+    resultado.get_by_role("link", name="💬 Mostrar a mensagem para Ana").click()
     resultado.get_by_role("link", name="📞 Ligar para Ana").click()
     app.wait_for_timeout(300)
     eventos = api.eventos()
@@ -78,3 +80,97 @@ def test_apagar_contato(app):
     expect(app.locator("#trusted-form")).to_be_visible()
     expect(app.locator("#trusted-view")).to_be_hidden()
     assert app.evaluate("loadState().trustedContact") is None
+
+
+def test_mensagem_vai_junto_com_os_links_desligados(app):
+    app.evaluate("saveState({ trustedContact: { name: 'Ana', phone: '5593991234567' } })")
+    app.get_by_role("button", name="2. Detetive de Mensagens").click()
+    app.locator("#suspect-input").fill("Seu CPF foi bloqueado. Regularize em https://gov-cpf.site/pagar agora")
+    app.locator("#btn-analyze").click()
+    link = app.locator("#detective-result").get_by_role("link", name="💬 Mostrar a mensagem para Ana")
+    href = link.get_attribute("href")
+    assert href.startswith("https://wa.me/5593991234567?text=")
+    texto = unquote(href.split("text=", 1)[1])
+    assert texto.startswith("Oi, Ana!")
+    assert "Seu CPF foi bloqueado" in texto
+    assert "gov-cpf[.]site" in texto
+    assert "https://" not in texto and "gov-cpf.site" not in texto
+    assert "links foram desligados" in texto
+    assert texto.rstrip().endswith("Pode me ajudar a conferir antes de eu fazer qualquer coisa?")
+
+
+def test_sem_contato_oferece_cadastrar_e_volta_ao_resultado(app, api):
+    app.get_by_role("button", name="2. Detetive de Mensagens").click()
+    app.locator("#suspect-input").fill("Faz um Pix urgente pra mim")
+    app.locator("#btn-analyze").click()
+    resultado = app.locator("#detective-result")
+    expect(resultado.get_by_role("button", name="📲 Mandar para um familiar")).to_be_visible()
+    resultado.get_by_role("button", name="👨‍👩‍👧 Cadastrar alguém de confiança").click()
+
+    expect(app.locator("#screen-emergency")).to_be_visible()
+    app.locator("#trusted-name").fill("Ana")
+    app.locator("#trusted-phone").fill("(93) 99123-4567")
+    app.locator("#trusted-form").get_by_role("button", name="💾 Salvar contato").click()
+
+    # Volta ao resultado, já com os botões do contato
+    expect(app.locator("#screen-detective")).to_be_visible()
+    expect(resultado.get_by_role("link", name="💬 Mostrar a mensagem para Ana")).to_be_visible()
+    expect(resultado.get_by_role("button", name="📲 Mandar para outra pessoa")).to_be_visible()
+    expect(resultado.get_by_role("button", name="👨‍👩‍👧 Cadastrar alguém de confiança")).to_have_count(0)
+    app.wait_for_timeout(300)
+    assert ("resultado_compartilhado", "cadastrar_contato") in api.eventos()
+
+
+def test_cadastro_pela_tela_de_emergencia_nao_volta_ao_detetive(app):
+    app.get_by_role("button", name="2. Detetive de Mensagens").click()
+    app.locator("#suspect-input").fill("Faz um Pix urgente pra mim")
+    app.locator("#btn-analyze").click()
+    app.locator("#detective-result").get_by_role("button", name="👨‍👩‍👧 Cadastrar alguém de confiança").click()
+    # Desiste e vai ao início; depois cadastra pela Emergência
+    app.evaluate("goHome()")
+    _abrir_emergencia(app)
+    app.locator("#trusted-name").fill("Ana")
+    app.locator("#trusted-phone").fill("(93) 99123-4567")
+    app.locator("#trusted-form").get_by_role("button", name="💾 Salvar contato").click()
+    expect(app.locator("#screen-emergency")).to_be_visible()
+    expect(app.locator("#trusted-call")).to_have_text("📞 Ligar para Ana")
+
+
+def test_manda_o_print_com_tarja_para_o_contato(app, api):
+    from test_tarja import PRINT
+    # Simula um celular que compartilha arquivos (o Chrome do computador não deixa)
+    app.evaluate("""() => {
+        window.__compartilhado = null;
+        Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d) => !!(d && d.files) });
+        Object.defineProperty(navigator, 'share', { configurable: true,
+            value: async (d) => { window.__compartilhado = { nomes: d.files.map((f) => f.name), tipo: d.files[0].type, texto: d.text }; } });
+    }""")
+    app.evaluate("saveState({ trustedContact: { name: 'Ana', phone: '5593991234567' } })")
+    app.get_by_role("button", name="2. Detetive de Mensagens").click()
+    app.locator("#image-input").set_input_files(
+        files=[{"name": "print.png", "mimeType": "image/png", "buffer": PRINT}])
+    expect(app.locator("#tarja-canvas")).to_be_visible()
+    app.locator("#btn-analyze").click()
+    resultado = app.locator("#detective-result")
+    resultado.get_by_role("button", name="📷 Mandar o print para Ana").click()
+    app.wait_for_function("window.__compartilhado !== null")
+    enviado = app.evaluate("window.__compartilhado")
+    assert enviado["nomes"] == ["print-com-tarja.jpg"]
+    assert enviado["tipo"] == "image/jpeg"
+    assert enviado["texto"].startswith("Oi, Ana!")
+    app.wait_for_timeout(300)
+    assert ("resultado_compartilhado", "print") in api.eventos()
+
+
+def test_sem_suporte_a_arquivos_nao_mostra_o_botao_do_print(app):
+    from test_tarja import PRINT
+    app.evaluate("Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false })")
+    app.evaluate("saveState({ trustedContact: { name: 'Ana', phone: '5593991234567' } })")
+    app.get_by_role("button", name="2. Detetive de Mensagens").click()
+    app.locator("#image-input").set_input_files(
+        files=[{"name": "print.png", "mimeType": "image/png", "buffer": PRINT}])
+    expect(app.locator("#tarja-canvas")).to_be_visible()
+    app.locator("#btn-analyze").click()
+    resultado = app.locator("#detective-result")
+    expect(resultado.get_by_role("link", name="💬 Mostrar a mensagem para Ana")).to_be_visible()
+    expect(resultado.get_by_role("button", name="📷 Mandar o print para Ana")).to_have_count(0)

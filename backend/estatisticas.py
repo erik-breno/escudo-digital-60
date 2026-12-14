@@ -38,12 +38,15 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
     "simulador_resposta": frozenset({"certa", "errada"}),
     "simulador_concluido": None,
     "simulador_link": frozenset({"tocou", "nao_tocou"}),  # tocou no link falso do cenário?
+    "simulador_revisao": frozenset({"iniciada", "concluida"}),  # "treinar só os que errei"
     "certificado": None,
-    "instalacao": frozenset({"tela", "instalado"}),
-    "print_tarja": frozenset({"com", "sem"}),  # print enviado com ou sem tarja nos dados  # abriu "Como instalar" / instalou o app
+    "instalacao": frozenset({"tela", "instalado"}),  # abriu "Como instalar" / instalou o app
+    "print_tarja": frozenset({"com", "sem"}),  # print enviado com ou sem tarja nos dados
     "emergencia_aberta": None,
     "ligacao": frozenset({"190", "135", "145", "procon", "contato"}),
-    "resultado_compartilhado": frozenset({"familiar", "contato"}),
+    # familiar/contato: mandou o resultado; print: mandou o print com tarja;
+    # cadastrar_contato: foi cadastrar alguém de confiança a partir do resultado
+    "resultado_compartilhado": frozenset({"familiar", "contato", "print", "cadastrar_contato"}),
     "avaliacao": frozenset(f"{r}_{n}" for r in ("certa", "errada") for n in NIVEIS),
     # contados pelo próprio servidor
     "analise": frozenset(NIVEIS),
@@ -54,7 +57,7 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
 
 # Eventos que o navegador pode enviar (os de análise só o servidor conta)
 EVENTOS_DO_APP = frozenset(
-    {"app_aberto", "simulador_resposta", "simulador_concluido", "simulador_link", "certificado", "instalacao", "print_tarja",
+    {"app_aberto", "simulador_resposta", "simulador_concluido", "simulador_link", "simulador_revisao", "certificado", "instalacao", "print_tarja",
      "emergencia_aberta",
      "ligacao", "resultado_compartilhado", "avaliacao"}
 )

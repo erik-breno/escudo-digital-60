@@ -25,6 +25,9 @@ function showScreen(screenId, { fromHistory = false } = {}) {
     }
   }
 
+  // Saiu do caminho "cadastrar contato pelo Detetive" sem salvar: esquece a volta
+  if (screenId !== 'screen-emergency') voltarAoDetetiveAposContato = false;
+
   stopAllAudio();
   document.querySelectorAll('main > section.card').forEach((section) => {
     section.classList.add('hidden');

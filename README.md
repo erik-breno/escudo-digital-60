@@ -13,7 +13,9 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 
 - **Simulador de golpes:** 14 cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta. Cinco são golpes comuns no Pará (Bolsa Família, conta de luz, IPVA, falso advogado e vaga de emprego falsa) e aparecem com a etiqueta "📍 Golpe comum no Pará". Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
 - **Conquistas:** cada golpe reconhecido vale um selo; os selos levam aos níveis Iniciante 🌱, Atento 👀, Protetor 🛡️ e Guardião Digital 🏆. Ao terminar o treino, a pessoa gera um **certificado** (imagem feita no próprio celular, com o nome opcional, que não sai do aparelho) para salvar ou compartilhar.
+- **Treinar só os que errei:** o app guarda quais cenários a pessoa errou (acertou depois, sai da lista). No fim do treino e na tela inicial aparece "🎯 Treinar só os que errei (N)", que repete só esses, com placar próprio. A revisão não muda o placar da rodada nem o ponto onde o treino parou.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
+- **Mostrar para o contato de confiança:** no resultado, "💬 Mostrar a mensagem para (nome)" abre o WhatsApp do familiar cadastrado com o resultado, o que fazer e a própria mensagem suspeita, com os links desligados (`site[.]com`, para ninguém tocar por engano). Se foi um print, o botão "📷 Mandar o print" envia a foto já com a tarja (nos celulares que compartilham arquivos). Sem contato cadastrado, o app oferece cadastrar alguém e volta ao resultado depois de salvar.
 - **Tarja nos prints:** antes de enviar, a pessoa passa o dedo sobre o nome, o CPF, o saldo e a conta e cobre com uma tarja preta. A tarja é gravada na própria imagem: só a foto coberta vai para a IA, e a original não sai do celular. O texto continua sendo mascarado automaticamente no servidor; no print, quem cobre é a própria pessoa (o app não lê o texto da imagem).
 - **Proteção de dados (LGPD):** CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix (inclusive aleatórias e "Pix copia e cola") e nomes de pessoas em situações comuns ("meu nome é...", "Sr./Dona...", "Favorecido:") são mascarados no backend antes de chegar à IA. Nomes soltos, sem essas pistas, não são reconhecidos (ver `backend/privacidade.py`).
 - **Leitura em voz alta:** voz neural em português para quem tem dificuldade de leitura.
@@ -98,7 +100,7 @@ cd tests-frontend && pip install -r requirements.txt && python -m playwright ins
 
 ## Relatório de uso (PET)
 
-O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
 
 1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
 2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`
