@@ -165,6 +165,16 @@ def test_contagem_sobrevive_a_reinicio(tmp_path):
     assert nova.resumo()["total"] == {"app_aberto": 1, "ligacao:145": 1}
 
 
+def test_primeira_gravacao_em_maquina_recem_ligada(tmp_path, monkeypatch):
+    # No Linux o relógio monotonic começa perto de zero quando a máquina liga
+    # (aconteceu no GitHub Actions). A primeira gravação tem que ser imediata mesmo assim.
+    monkeypatch.setattr(estat.time, "monotonic", lambda: 5.0)
+    arquivo = tmp_path / "uso.json"
+    e = estat.Estatisticas(str(arquivo))
+    e.registrar("app_aberto")
+    assert json.loads(arquivo.read_text(encoding="utf-8"))["por_dia"]
+
+
 def test_arquivo_corrompido_nao_derruba_o_servidor(tmp_path):
     arquivo = tmp_path / "uso.json"
     arquivo.write_text("{isto não é json", encoding="utf-8")

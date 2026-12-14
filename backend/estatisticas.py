@@ -80,7 +80,9 @@ class Estatisticas:
         self.por_dia: Dict[str, Counter] = {}
         self.pendentes: Counter = Counter()  # (dia, chave) ainda não enviados ao Supabase
         self._alterado = False
-        self._ultima_gravacao = 0.0
+        # None = ainda não gravou. (Não usar 0: o relógio monotonic do Linux conta
+        # desde que a máquina ligou; numa máquina recém-ligada, 0 parece "agora há pouco".)
+        self._ultima_gravacao: Optional[float] = None
         self._carregar()
 
     @staticmethod
@@ -149,7 +151,8 @@ class Estatisticas:
         if not self.arquivo or not self._alterado:
             return
         agora = time.monotonic()
-        if not forcar and agora - self._ultima_gravacao < INTERVALO_GRAVACAO_S:
+        recente = self._ultima_gravacao is not None and agora - self._ultima_gravacao < INTERVALO_GRAVACAO_S
+        if not forcar and recente:
             return
         dias = sorted(self.por_dia)
         for dia in dias[:-DIAS_GUARDADOS]:
