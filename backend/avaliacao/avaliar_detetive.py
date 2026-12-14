@@ -250,7 +250,8 @@ def relatorio_markdown(linhas: list[dict], resumo: dict) -> str:
     s.write(f"- Conjunto: `{info['conjunto']}` (versão `{info['conjunto_hash']}`): "
             f"{golpes} golpes e {seguras} mensagens seguras\n")
     s.write("- Origem das mensagens: " + ", ".join(f"{k}: {v}" for k, v in sorted(origens.items())) + "\n")
-    s.write(f"- Instruções da IA (prompt): versão `{info['prompt_hash']}`; modelos: {', '.join(info['modelos'])}\n")
+    s.write(f"- Instruções da IA (prompt): versão `{info['prompt_hash']}`, com {info.get('exemplos', 0)} exemplos; "
+            f"modelos: {', '.join(info['modelos'])}\n")
     s.write(f"- Repetições: {info['repeticoes']}\n\n")
 
     if origens.get("exemplo-escrito") and not origens.get("real-anonimizado"):
@@ -326,8 +327,11 @@ def resultados_csv(linhas: list[dict]) -> str:
 # ==========================================
 # DETETIVE DE VERDADE (no próprio computador)
 # ==========================================
-def analisador_local():
-    """Usa o mesmo código do /analisar, sem gravar estatísticas nem respostas de oficina."""
+def analisador_local(sem_exemplos: bool = False):
+    """Usa o mesmo código do /analisar, sem gravar estatísticas nem respostas de oficina.
+
+    sem_exemplos=True tira os exemplos das instruções da IA, para comparar as duas versões.
+    """
     os.environ["STATS_FILE"] = ""
     os.environ["OFICINA_FILE"] = ""
     os.environ["SUPABASE_URL"] = ""
@@ -337,6 +341,8 @@ def analisador_local():
     import main  # noqa: E402  (carrega o backend/.env com a GEMINI_API_KEY)
     from fastapi.testclient import TestClient
 
+    exemplos = [] if sem_exemplos else main.carregar_exemplos()
+    main.SYSTEM_PROMPT = main.montar_prompt(exemplos)
     cliente = TestClient(main.app)
 
     def analisar(texto: str) -> dict:
@@ -349,6 +355,7 @@ def analisador_local():
     info = {
         "prompt_hash": hashlib.sha256(main.SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:12],
         "modelos": list(main.MODELOS_IA),
+        "exemplos": len(exemplos),
     }
     return analisar, info
 
@@ -370,6 +377,8 @@ def main(argv: Optional[list[str]] = None, analisador=None) -> dict:
     p.add_argument("--tentativas", type=int, default=3, help="tentativas por mensagem se o Gemini falhar")
     p.add_argument("--limite", type=int, default=0, help="usar só as N primeiras mensagens de cada tipo")
     p.add_argument("--saida", default="", help="pasta dos resultados")
+    p.add_argument("--sem-exemplos", action="store_true",
+                   help="tira os exemplos das instruções da IA (para comparar com e sem)")
     args = p.parse_args(argv)
 
     caminho = Path(args.conjunto)
@@ -379,7 +388,7 @@ def main(argv: Optional[list[str]] = None, analisador=None) -> dict:
         seguras = [m for m in mensagens if not m["golpe"]][: args.limite]
         mensagens = golpes + seguras
 
-    analisar, info = analisador() if analisador else analisador_local()
+    analisar, info = analisador() if analisador else analisador_local(sem_exemplos=args.sem_exemplos)
     agora = datetime.now()
     info = {
         **info,

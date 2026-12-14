@@ -1,0 +1,50 @@
+{
+  "descricao": "Exemplos já classificados que vão junto com as instruções do Gemini (few-shot, Brown et al., 2020). Servem para calibrar a IA, principalmente para NÃO dar alarme em mensagens seguras parecidas com golpe. Não copie mensagens de avaliacao/mensagens.json: isso inflaria a medição de precisão.",
+  "exemplos": [
+    {
+      "mensagem": "Tia, sou eu, a Carla. Mudei de número, esse aqui é o novo. Tô numa situação difícil, consegue me emprestar R$ 700 hoje? Te passo a chave Pix de uma amiga porque a minha tá bloqueada.",
+      "nivel_risco": "ALTO",
+      "motivo": "Número novo de parente + pedido urgente de dinheiro + Pix para conta de outra pessoa: golpe do falso parente. Ligar para o número antigo antes de qualquer Pix."
+    },
+    {
+      "mensagem": "Receita Federal: identificamos pendência no seu CPF [CPF_OCULTO]. Regularize em até 48h para evitar o bloqueio da sua conta bancária: https://receita-regulariza-cpf.com",
+      "nivel_risco": "ALTO",
+      "motivo": "Ameaça com prazo curto e link que não termina em .gov.br. O marcador [CPF_OCULTO] foi colocado pelo app e não é sinal de golpe; o link e a ameaça é que são."
+    },
+    {
+      "mensagem": "Oi, aqui é da operadora de celular. Seu chip vai ser bloqueado hoje por atualização de sistema. Para manter a linha, me diga o código de 6 dígitos que vai chegar no seu SMS agora.",
+      "nivel_risco": "ALTO",
+      "motivo": "Pedido do código recebido por SMS: com ele o golpista rouba o WhatsApp ou a conta. Empresa séria nunca pede esse código."
+    },
+    {
+      "mensagem": "Seu cartão de crédito com limite de R$ 8.000 foi aprovado! Para receber em casa, pague a taxa de emissão de R$ 29,90 no Pix.",
+      "nivel_risco": "ALTO",
+      "motivo": "Cobrança de taxa antecipada para liberar cartão, crédito ou prêmio é golpe."
+    },
+    {
+      "mensagem": "Olá! Aqui é do mercado do bairro. Sua compra de R$ 86,40 foi separada e o entregador sai às 17h. O pagamento é na entrega, em dinheiro ou cartão.",
+      "nivel_risco": "BAIXO",
+      "motivo": "Aviso de entrega sem link, sem pedido de senha ou código e sem pagamento antecipado."
+    },
+    {
+      "mensagem": "Lembrete: a parcela do seu carnê vence dia 15. Você pode pagar na loja ou no aplicativo oficial da loja. Não enviamos boletos por WhatsApp.",
+      "nivel_risco": "BAIXO",
+      "motivo": "Lembrete de cobrança que manda usar os canais oficiais e não traz link nem chave Pix. Falar de dinheiro não basta para ser golpe."
+    },
+    {
+      "mensagem": "Seu banco informa: transferência Pix de R$ 75,00 enviada para MERCADINHO SAO JOSE em 10/12. Se não foi você, entre em contato pelo telefone que está no verso do seu cartão.",
+      "nivel_risco": "BAIXO",
+      "motivo": "Notificação de movimentação que orienta usar o telefone do verso do cartão, sem link e sem número para ligar na própria mensagem."
+    },
+    {
+      "mensagem": "Bom dia, comadre! O almoço do aniversário da mãe vai ser no domingo, meio-dia, lá no sítio. Leva aquela farofa que todo mundo gosta!",
+      "nivel_risco": "BAIXO",
+      "motivo": "Conversa comum de família, sem pedido de dinheiro, dados ou códigos."
+    },
+    {
+      "mensagem": "Oi, tudo bem? Vi seu número no grupo da igreja. Tenho uma oportunidade de renda extra trabalhando de casa, posso te explicar?",
+      "nivel_risco": "MEDIO",
+      "motivo": "Remetente desconhecido com oferta vaga de dinheiro fácil, mas ainda sem pedido de pagamento ou dados. Orientar a desconfiar e não pagar nada."
+    }
+  ]
+}

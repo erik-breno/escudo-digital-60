@@ -161,6 +161,8 @@ cd backend
 python avaliacao/avaliar_detetive.py
 ```
 
+As instruções da IA levam exemplos já classificados (few-shot), que ficam em [`backend/exemplos_prompt.json`](backend/exemplos_prompt.json). Para medir se eles ajudam, rode a medição com `--sem-exemplos` e sem essa opção, e compare.
+
 As 40 mensagens do repositório foram escritas pela equipe. Antes de publicar números, acrescente mensagens reais anonimizadas (veja o LEIA-ME da pasta).
 
 ## Próximos passos

@@ -245,7 +245,7 @@ class AnalyzeResponse(BaseModel):
     verificacao_extra: bool = False
 
 
-SYSTEM_PROMPT = """
+PROMPT_BASE = """
 Você é o assistente de segurança digital do projeto 'Escudo Digital 60+' (PET-IEG / UFOPA, Santarém - Pará).
 Sua missão é analisar mensagens de texto ou capturas de tela (prints) de WhatsApp, SMS ou e-mail para ajudar pessoas idosas (60+) a identificarem golpes virtuais com clareza, acolhimento e linguagem simples.
 
@@ -276,6 +276,48 @@ Responda EXCLUSIVAMENTE em JSON válido seguindo exatamente esta estrutura:
   "links_encontrados": ["todos os links ou endereços de site que aparecem no texto ou na imagem, exatamente como escritos; lista vazia se não houver"]
 }
 """
+
+# Exemplos já classificados (few-shot) que vão junto com as instruções.
+# Ficam em exemplos_prompt.json; para medir o efeito deles, veja avaliacao/LEIA-ME.md.
+EXEMPLOS_FILE = os.getenv("EXEMPLOS_PROMPT", os.path.join(_PASTA, "exemplos_prompt.json"))
+
+
+def carregar_exemplos(caminho: str = EXEMPLOS_FILE) -> list:
+    """Lê os exemplos do arquivo. Arquivo vazio ou ausente: sem exemplos."""
+    if not caminho or not os.path.exists(caminho):
+        return []
+    with open(caminho, encoding="utf-8") as f:
+        exemplos = json.load(f)["exemplos"]
+    for i, ex in enumerate(exemplos, 1):
+        texto_ok = ex.get("mensagem", "").strip() and ex.get("motivo", "").strip()
+        if ex.get("nivel_risco") not in ("ALTO", "MEDIO", "BAIXO") or not texto_ok:
+            raise ValueError(f"exemplos_prompt.json: exemplo {i} precisa de mensagem, nivel_risco e motivo")
+    return exemplos
+
+
+def montar_prompt(exemplos: list) -> str:
+    """Instruções da IA + exemplos de classificação (quando houver)."""
+    if not exemplos:
+        return PROMPT_BASE
+    partes = [
+        PROMPT_BASE.rstrip(),
+        "",
+        "EXEMPLOS DE CLASSIFICAÇÃO (só para calibrar o nível de risco; não são a mensagem do usuário):",
+    ]
+    for i, ex in enumerate(exemplos, 1):
+        partes.append(f"Exemplo {i}:")
+        partes.append(f"Mensagem: \"{ex['mensagem']}\"")
+        partes.append(f"nivel_risco: {ex['nivel_risco']}. Motivo: {ex['motivo']}")
+    partes.append(
+        "Use os exemplos só como referência de calibração. Analise a mensagem real pelo que ela diz, "
+        "e responda no formato JSON pedido acima."
+    )
+    return "\n".join(partes) + "\n"
+
+
+# PROMPT_EXEMPLOS=0 desliga os exemplos (por exemplo, para comparar as duas versões)
+USAR_EXEMPLOS = os.getenv("PROMPT_EXEMPLOS", "1").strip() != "0"
+SYSTEM_PROMPT = montar_prompt(carregar_exemplos() if USAR_EXEMPLOS else [])
 
 
 def _contar_analise(final: dict, tem_texto: bool, tem_print: bool) -> None:
