@@ -81,6 +81,39 @@ function trackEvent(evento, detalhe) {
   } catch (err) { /* navegador antigo: ignora */ }
 }
 
+// Mostra o texto de uma mensagem com os links sublinhados, como no WhatsApp.
+// O toque no link não abre nada: chama aoTocar (no treino, conta como "caiu no
+// golpe"). Montado com nós de texto (sem innerHTML).
+function escaparRegex(texto) {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function linksDaMensagem(texto) {
+  return (texto.match(/https?:\/\/[^\s]+/g) || []).map((url) => url.replace(/[.,;:!?)]+$/, ''));
+}
+
+function mostrarMensagemComLinks(alvo, texto, links, aoTocar) {
+  const lista = (links || []).filter(Boolean);
+  if (!lista.length) {
+    alvo.textContent = texto;
+    return;
+  }
+  const regex = new RegExp(`(${lista.map(escaparRegex).join('|')})`);
+  const nos = texto.split(regex).filter((parte) => parte !== '').map((parte) => {
+    if (!lista.includes(parte)) return document.createTextNode(parte);
+    const link = document.createElement('a');
+    link.href = '#';
+    link.className = 'msg-link';
+    link.textContent = parte;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      aoTocar(parte);
+    });
+    return link;
+  });
+  alvo.replaceChildren(...nos);
+}
+
 // Ligações: qualquer link com data-ligacao (os fixos e os do contato de confiança)
 document.addEventListener('click', (event) => {
   const link = event.target.closest && event.target.closest('a[data-ligacao]');

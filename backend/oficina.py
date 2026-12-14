@@ -6,7 +6,8 @@ quem guarda a ligação "número → pessoa", se precisar, é o mediador, no pap
 
 O que é guardado:
 - respostas do teste: oficina, participante, fase (pre/pos), item, resposta
-  (golpe / seguro / nao_sei) e se acertou;
+  (golpe / seguro / nao_sei / link) e se acertou. "link" = a pessoa TOCOU no
+  link falso da mensagem (mede a "taxa de cliques em elementos fraudulentos");
 - SUS: oficina, participante, as 10 notas (1 a 5) e a pontuação (0 a 100).
 
 O conteúdo do teste e as perguntas do SUS ficam em dados/oficina.json.
@@ -28,7 +29,7 @@ logger = logging.getLogger("escudo.oficina")
 
 CODIGO_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{2,19}$")
 FASES = ("pre", "pos")
-RESPOSTAS = ("golpe", "seguro", "nao_sei")
+RESPOSTAS = ("golpe", "seguro", "nao_sei", "link")
 NOTAS_SUS = range(1, 6)
 PARTICIPANTE_MAX = 999
 
@@ -45,17 +46,23 @@ def codigo_valido(codigo: str) -> bool:
 # Material (dados/oficina.json)
 # ---------------------------------------------------------------------------
 class Material:
-    def __init__(self, gabarito: Dict[str, bool], perguntas_sus: List[str]):
+    def __init__(self, gabarito: Dict[str, bool], perguntas_sus: List[str], com_link: Optional[set] = None):
         self.gabarito = gabarito          # item -> True se é golpe
         self.ordem = list(gabarito)       # ordem dos itens no arquivo
         self.perguntas_sus = perguntas_sus
+        self.com_link = com_link or set()  # itens cuja mensagem tem um link que pode ser tocado
+
+    def resposta_valida(self, item: str, resposta: str) -> bool:
+        if item not in self.gabarito or resposta not in RESPOSTAS:
+            return False
+        return resposta != "link" or item in self.com_link
 
     @property
     def total_itens(self) -> int:
         return len(self.gabarito)
 
     def acertou(self, item: str, resposta: str) -> bool:
-        if resposta == "nao_sei":
+        if resposta in ("nao_sei", "link"):
             return False
         return (resposta == "golpe") == self.gabarito[item]
 
@@ -67,7 +74,8 @@ def carregar_material(caminho: Optional[str]) -> Optional[Material]:
     with open(caminho, encoding="utf-8") as f:
         dados = json.load(f)
     gabarito = {item["id"]: bool(item["golpe"]) for item in dados["teste"]}
-    return Material(gabarito, list(dados["sus"]))
+    com_link = {item["id"] for item in dados["teste"] if item.get("link")}
+    return Material(gabarito, list(dados["sus"]), com_link)
 
 
 def pontuacao_sus(notas: List[int]) -> float:
@@ -185,20 +193,23 @@ def montar_relatorio(respostas: List[dict], sus: List[dict], material: Material)
         return pessoas.setdefault(
             (oficina, int(participante)),
             {"oficina": oficina, "participante": int(participante),
-             "pre_respondidas": 0, "pre_acertos": 0, "pos_respondidas": 0, "pos_acertos": 0, "sus": None},
+             "pre_respondidas": 0, "pre_acertos": 0, "pre_links": 0,
+             "pos_respondidas": 0, "pos_acertos": 0, "pos_links": 0, "sus": None},
         )
 
-    por_item = {item: {f: {"n": 0, "acertos": 0, "nao_sei": 0} for f in FASES} for item in material.ordem}
+    por_item = {item: {f: {"n": 0, "acertos": 0, "nao_sei": 0, "links": 0} for f in FASES} for item in material.ordem}
     for r in respostas:
         if r["item"] not in por_item:
             continue  # item que saiu do teste: fica fora do relatório
         p = pessoa(r["oficina"], r["participante"])
         p[f"{r['fase']}_respondidas"] += 1
         p[f"{r['fase']}_acertos"] += int(bool(r["acertou"]))
+        p[f"{r['fase']}_links"] += int(r["resposta"] == "link")
         est = por_item[r["item"]][r["fase"]]
         est["n"] += 1
         est["acertos"] += int(bool(r["acertou"]))
         est["nao_sei"] += int(r["resposta"] == "nao_sei")
+        est["links"] += int(r["resposta"] == "link")
 
     for s in sus:
         pessoa(s["oficina"], s["participante"])["sus"] = float(s["pontuacao"])
@@ -216,8 +227,15 @@ def montar_relatorio(respostas: List[dict], sus: List[dict], material: Material)
     completos_pos = [p for p in lista if p["pos_respondidas"] == total]
     pares = [p for p in completos_pre if p["pos_respondidas"] == total]
 
+    def taxa_cliques(fase):
+        # Entre as vezes em que uma mensagem COM link foi respondida, quantas foram um toque no link
+        vistas = sum(por_item[i][fase]["n"] for i in material.com_link if i in por_item)
+        toques = sum(por_item[i][fase]["links"] for i in material.com_link if i in por_item)
+        return _pct(toques, vistas)
+
     return {
         "itens_no_teste": total,
+        "itens_com_link": len(material.com_link),
         "resumo": {
             "participantes": len(lista),
             "pre_completos": len(completos_pre),
@@ -228,6 +246,8 @@ def montar_relatorio(respostas: List[dict], sus: List[dict], material: Material)
             "ganho_medio_pct": _media([p["ganho_pct"] for p in pares]),
             "sus_respondidos": sum(1 for p in lista if p["sus"] is not None),
             "media_sus": _media([p["sus"] for p in lista if p["sus"] is not None]),
+            "pre_taxa_cliques_link_pct": taxa_cliques("pre"),
+            "pos_taxa_cliques_link_pct": taxa_cliques("pos"),
         },
         "participantes": lista,
         "itens": [
@@ -237,6 +257,7 @@ def montar_relatorio(respostas: List[dict], sus: List[dict], material: Material)
                 **{f"{f}_respostas": por_item[item][f]["n"] for f in FASES},
                 **{f"{f}_acerto_pct": _pct(por_item[item][f]["acertos"], por_item[item][f]["n"]) for f in FASES},
                 **{f"{f}_nao_sei": por_item[item][f]["nao_sei"] for f in FASES},
+                **({f"{f}_toques_no_link": por_item[item][f]["links"] for f in FASES} if item in material.com_link else {}),
             }
             for item in material.ordem
         ],
@@ -252,8 +273,8 @@ def _csv(linhas: List[list]) -> str:
 
 
 def csv_participantes(relatorio: dict) -> str:
-    cab = ["oficina", "participante", "pre_acertos", "pre_respondidas", "pre_pct",
-           "pos_acertos", "pos_respondidas", "pos_pct", "ganho_pct", "sus"]
+    cab = ["oficina", "participante", "pre_acertos", "pre_respondidas", "pre_pct", "pre_links",
+           "pos_acertos", "pos_respondidas", "pos_pct", "pos_links", "ganho_pct", "sus"]
     return _csv([cab] + [[p[c] for c in cab] for p in relatorio["participantes"]])
 
 

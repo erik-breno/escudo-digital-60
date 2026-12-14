@@ -166,3 +166,43 @@ def test_sem_internet_nao_comeca(app, api):
     app.get_by_role("button", name="📝 Teste ANTES da oficina").click()
     expect(app.locator("#oficina-erro")).to_contain_text("é preciso internet")
     app.context.set_offline(False)
+
+
+def test_tocar_no_link_conta_como_resposta_link(app, api):
+    entrar(app)
+    expect(app.locator("#screen-teste")).to_be_visible()
+    for n, item in enumerate(ITENS):
+        expect(app.locator("#teste-progresso")).to_have_text(f"Pergunta {n + 1} de {TOTAL}")
+        # O texto continua igual; só o endereço vira link
+        expect(app.locator("#teste-mensagem")).to_have_text(item["mensagem"])
+        links = app.locator("#teste-mensagem a.msg-link")
+        if item.get("link"):
+            expect(links).to_have_count(1)
+            expect(links).to_have_text(item["link"])
+            links.click()
+            if n < TOTAL - 1:
+                expect(app.locator("#teste-aviso")).to_contain_text("Você tocou no link")
+                # Aviso neutro: não diz se acertou ou errou
+                expect(app.locator("#teste-aviso")).not_to_contain_text("errou")
+        else:
+            expect(links).to_have_count(0)
+            app.locator(".teste-opcoes").get_by_role("button", name=certa(item)).click()
+            if n < TOTAL - 1:
+                expect(app.locator("#teste-aviso")).to_be_hidden()
+
+    expect(app.locator("#screen-oficina-fim")).to_be_visible()
+    esperar_fila_vazia(app)
+    enviados = {e["item"]: e["resposta"] for e in api.corpos("/oficina/resposta")}
+    for item in ITENS:
+        assert enviados[item["id"]] == ("link" if item.get("link") else ("golpe" if item["golpe"] else "seguro"))
+
+
+def test_link_no_teste_depois_nao_conta_acerto(app, api):
+    entrar(app, "pos")
+    for item in ITENS:
+        if item.get("link"):
+            app.locator("#teste-mensagem a.msg-link").click()
+        else:
+            app.locator(".teste-opcoes").get_by_role("button", name=certa(item)).click()
+    com_link = sum(1 for i in ITENS if i.get("link"))
+    expect(app.locator("#oficina-placar-numero")).to_have_text(f"Você acertou {TOTAL - com_link} de {TOTAL}")

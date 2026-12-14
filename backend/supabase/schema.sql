@@ -58,10 +58,16 @@ create table if not exists public.oficina_respostas (
   participante  smallint not null check (participante between 1 and 999),
   fase          text     not null check (fase in ('pre', 'pos')),
   item          text     not null check (length(item) <= 40),
-  resposta      text     not null check (resposta in ('golpe', 'seguro', 'nao_sei')),
+  resposta      text     not null,
   acertou       boolean  not null,
   unique (oficina, participante, fase, item)
 );
+
+-- 'link' = a pessoa tocou no link falso da mensagem (conta como erro).
+-- A regra fica separada para valer também em bancos criados antes dela.
+alter table public.oficina_respostas drop constraint if exists oficina_respostas_resposta_check;
+alter table public.oficina_respostas add constraint oficina_respostas_resposta_check
+  check (resposta in ('golpe', 'seguro', 'nao_sei', 'link'));
 
 -- ---------------------------------------------------------------------
 -- 4. Questionário SUS (10 notas de 1 a 5; pontuação de 0 a 100)

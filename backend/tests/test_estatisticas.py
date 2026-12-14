@@ -192,3 +192,12 @@ def test_servidor_grava_tudo_ao_desligar(tmp_path, monkeypatch, fake_models):
             _evento(c, "app_aberto")
     salvo = json.loads(arquivo.read_text(encoding="utf-8"))
     assert sum(d.get("app_aberto", 0) for d in salvo["por_dia"].values()) == 3
+
+
+
+def test_eventos_do_link_e_do_certificado(client):
+    assert _evento(client, "simulador_link", "tocou").status_code == 204
+    assert _evento(client, "simulador_link", "nao_tocou").status_code == 204
+    assert _evento(client, "certificado").status_code == 204
+    assert _evento(client, "simulador_link", "talvez").status_code == 400
+    assert _total() == {"simulador_link:tocou": 1, "simulador_link:nao_tocou": 1, "certificado": 1}

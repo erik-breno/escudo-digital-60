@@ -11,7 +11,8 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 
 ## Funcionalidades
 
-- **Simulador de golpes:** cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta.
+- **Simulador de golpes:** cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta. Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
+- **Conquistas:** cada golpe reconhecido vale um selo; os selos levam aos níveis Iniciante 🌱, Atento 👀, Protetor 🛡️ e Guardião Digital 🏆. Ao terminar o treino, a pessoa gera um **certificado** (imagem feita no próprio celular, com o nome opcional, que não sai do aparelho) para salvar ou compartilhar.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
 - **Proteção de dados (LGPD):** CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix (inclusive aleatórias e "Pix copia e cola") e nomes de pessoas em situações comuns ("meu nome é...", "Sr./Dona...", "Favorecido:") são mascarados no backend antes de chegar à IA. Nomes soltos, sem essas pistas, não são reconhecidos (ver `backend/privacidade.py`).
 - **Leitura em voz alta:** voz neural em português para quem tem dificuldade de leitura.
@@ -45,6 +46,7 @@ js/base.js            configuração, dados salvos no celular, cenários, contag
 js/voz.js             letra, contraste e leitura em voz alta
 js/navegacao.js       troca de telas e início do app
 js/simulador.js       simulador de golpes
+js/conquistas.js      selos, níveis e certificado do simulador
 js/contato.js         contato de confiança
 js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
 js/oficina.js         Modo Oficina (teste antes/depois e questionário SUS)
@@ -91,7 +93,7 @@ cd tests-frontend && pip install -r requirements.txt && python -m playwright ins
 
 ## Relatório de uso (PET)
 
-O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda e compartilhamentos. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador e certificados gerados. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
 
 1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
 2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`
@@ -131,7 +133,7 @@ Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes
 3. Opcional: um QR code com o endereço `https://erik-breno.github.io/escudo-digital-60/?oficina=CRAS-NOVA-2027` já abre o Modo Oficina com o código preenchido.
 
 **Na oficina**
-1. No início, cada pessoa toca em **"Participo de uma oficina do PET"** → código + número → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**.
+1. No início, cada pessoa toca em **"Participo de uma oficina do PET"** → código + número → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**. Nas mensagens com link, a pessoa também pode tocar no link: isso vale como resposta `link` (conta como erro) e entra na **taxa de cliques em links falsos** do relatório.
 2. Oficina normal com o Simulador, o Detetive e a Emergência.
 3. No fim: mesmo código e número → **Teste DEPOIS da oficina** → o app mostra quantas acertou e compara com o início → **questionário SUS** (10 perguntas, uma por tela, com leitura em voz alta).
 
@@ -141,14 +143,14 @@ Se o wi-fi cair, as respostas ficam guardadas no celular e são enviadas sozinha
 
 | Endereço (acrescente `&token=SUA_SENHA`) | Conteúdo |
 |---|---|
-| `/oficina/relatorio?` | resumo: médias antes e depois, ganho médio, média SUS, acerto por pergunta |
-| `/oficina/relatorio?formato=csv` | planilha: uma linha por participante (antes, depois, ganho, SUS) |
+| `/oficina/relatorio?` | resumo: médias antes e depois, ganho médio, média SUS, taxa de cliques em links falsos antes e depois, acerto por pergunta |
+| `/oficina/relatorio?formato=csv` | planilha: uma linha por participante (antes, depois, toques em links, ganho, SUS) |
 | `/oficina/relatorio?formato=respostas` | dados brutos: cada resposta do teste |
 | `/oficina/relatorio?formato=sus` | dados brutos: as 10 notas do SUS de cada pessoa |
 
 Acrescente `&oficina=CRAS-NOVA-2027` para ver uma oficina só. As médias consideram só quem respondeu o teste **completo**; o ganho, só quem fez **os dois** testes.
 
-> 📚 **Para o relatório e os artigos:** as perguntas do teste e a redação do SUS estão em [`dados/oficina.json`](dados/oficina.json). O SUS foi escrito em linguagem simples para o público 60+; confiram com o orientador e citem a versão em português usada como referência. **Não mudem as perguntas no meio da coleta**: os resultados antes × depois deixam de ser comparáveis.
+> 📚 **Para o relatório e os artigos:** as perguntas do teste e a redação do SUS estão em [`dados/oficina.json`](dados/oficina.json). O SUS foi escrito em linguagem simples para o público 60+; confiram com o orientador e citem a versão em português usada como referência. Num item do teste, o campo `link` indica o endereço da mensagem que vira link tocável (escrito igual ao da `mensagem`). **Não mudem as perguntas no meio da coleta**: os resultados antes × depois deixam de ser comparáveis.
 
 ## Próximos passos
 

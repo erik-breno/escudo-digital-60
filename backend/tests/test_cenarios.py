@@ -5,13 +5,17 @@ este teste falha no GitHub e mostra qual cenário tem o problema.
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 
 ARQUIVO = Path(__file__).resolve().parents[2] / "dados" / "cenarios.json"
 
-CAMPOS_CENARIO = {"title", "context", "avatar", "sender", "subsender", "message", "options", "highlights", "tips"}
+CAMPOS_CENARIO = {"id", "title", "context", "avatar", "sender", "subsender", "message", "options", "highlights",
+                  "tips", "selo"}
+CAMPOS_OPCIONAIS = {"linkDica"}
+URL_RE = re.compile(r"https?://\S+")
 CAMPOS_OPCAO = {"text", "isSafe", "resultTitle", "resultSummary"}
 
 
@@ -33,8 +37,17 @@ def test_cenario_completo(n):
 
     faltando = CAMPOS_CENARIO - sc.keys()
     assert not faltando, f"{nome}: faltam os campos {sorted(faltando)}"
-    sobrando = sc.keys() - CAMPOS_CENARIO
+    sobrando = sc.keys() - CAMPOS_CENARIO - CAMPOS_OPCIONAIS
     assert not sobrando, f"{nome}: campos desconhecidos {sorted(sobrando)} (erro de digitação?)"
+
+    assert re.fullmatch(r"[a-z0-9-]{3,40}", sc["id"]), f"{nome}: 'id' só com letras minúsculas, números e hífen"
+    selo = sc["selo"]
+    assert isinstance(selo, dict) and selo.get("emoji", "").strip() and selo.get("nome", "").strip(), (
+        f"{nome}: 'selo' precisa de 'emoji' e 'nome'"
+    )
+    # Link na mensagem: a pessoa pode tocar nele, então precisa da explicação
+    if URL_RE.search(sc["message"]):
+        assert sc.get("linkDica", "").strip(), f"{nome}: a mensagem tem link; escreva o 'linkDica'"
 
     for campo in ("title", "context", "avatar", "sender", "message"):
         assert isinstance(sc[campo], str) and sc[campo].strip(), f"{nome}: '{campo}' está vazio"
@@ -58,3 +71,11 @@ def test_cenario_completo(n):
             f"{nome}: o destaque {trecho!r} não aparece na mensagem "
             "(confira acentos, maiúsculas e espaços)"
         )
+
+
+def test_ids_e_selos_nao_se_repetem():
+    cenarios = _cenarios()
+    ids = [c["id"] for c in cenarios]
+    assert len(ids) == len(set(ids)), "há 'id' repetido"
+    nomes = [c["selo"]["nome"] for c in cenarios]
+    assert len(nomes) == len(set(nomes)), "há selo com nome repetido"

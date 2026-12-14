@@ -25,6 +25,7 @@ function updateSimulatorHomeButton() {
     desc.textContent = `Pratique com ${scenarios.length} exemplos reais do WhatsApp e SMS`;
     restartBtn.classList.add('hidden');
   }
+  atualizarBotaoConquistas();
 }
 
 async function resumeSimulator() {
@@ -52,7 +53,9 @@ function startSimulator(idx) {
   document.getElementById('sim-avatar').innerText = sc.avatar;
   document.getElementById('sim-sender').innerText = sc.sender;
   document.getElementById('sim-subsender').innerText = sc.subsender;
-  document.getElementById('sim-message').innerText = sc.message;
+  // Link do golpe aparece sublinhado: tocar nele é como cair no golpe
+  mostrarMensagemComLinks(document.getElementById('sim-message'), sc.message,
+    linksDaMensagem(sc.message), () => handleLinkTap(sc));
 
   const optionsContainer = document.getElementById('sim-options');
   optionsContainer.innerHTML = "";
@@ -68,7 +71,21 @@ function startSimulator(idx) {
   showScreen('screen-sim');
 }
 
-function handleOptionChoice(option, scenario) {
+// A pessoa tocou no link falso da mensagem (mede a "taxa de cliques" do plano)
+function handleLinkTap(scenario) {
+  trackEvent('simulador_link', 'tocou');
+  handleOptionChoice({
+    isSafe: false,
+    resultTitle: '⚠️ Você tocou no link do golpe!',
+    resultSummary: scenario.linkDica
+      || 'Esse link levaria a um site falso, feito para roubar seus dados ou seu dinheiro. Nunca toque em links de mensagens inesperadas.',
+  }, scenario, { tocouLink: true });
+}
+
+function handleOptionChoice(option, scenario, { tocouLink = false } = {}) {
+  if (!tocouLink && linksDaMensagem(scenario.message).length) {
+    trackEvent('simulador_link', 'nao_tocou');
+  }
   const box = document.getElementById('feedback-box');
   box.className = "alert-box " + (option.isSafe ? "alert-success" : "alert-danger");
 
@@ -85,6 +102,10 @@ function handleOptionChoice(option, scenario) {
 
   renderHighlightedMessage(scenario);
 
+  // Acertou: ganha o selo deste tipo de golpe (fica guardado no celular)
+  const conquista = option.isSafe ? ganharSelo(scenario) : null;
+  const seloSpeech = mostrarNovoSelo(conquista);
+
   // Guarda a resposta deste cenário para o placar final
   const answers = { ...(loadState().answers || {}), [currentScenarioIdx]: !!option.isSafe };
 
@@ -93,7 +114,10 @@ function handleOptionChoice(option, scenario) {
   const isLast = nextIdx >= scenarios.length;
   saveState({ scenarioIdx: isLast ? 0 : nextIdx, answers });
   trackEvent('simulador_resposta', option.isSafe ? 'certa' : 'errada');
-  if (isLast) trackEvent('simulador_concluido');
+  if (isLast) {
+    trackEvent('simulador_concluido');
+    saveState({ treinoConcluido: true });
+  }
 
   document.getElementById('btn-next-scenario').classList.toggle('hidden', isLast);
   document.getElementById('btn-restart-training').classList.toggle('hidden', !isLast);
@@ -113,10 +137,13 @@ function handleOptionChoice(option, scenario) {
     }
     document.getElementById('score-number').textContent = `Você acertou ${correct} de ${total}`;
     document.getElementById('score-message').textContent = message;
-    scoreSpeech = ` Fim do treino. Você acertou ${correct} de ${total}. ${message}`;
+    const nivel = resumoNivel();
+    document.getElementById('score-nivel').textContent =
+      `Seu nível: ${nivel.nivel.emoji} ${nivel.nivel.nome} (${nivel.ganhos} de ${nivel.total} selos)`;
+    scoreSpeech = ` Fim do treino. Você acertou ${correct} de ${total}. ${message} Seu nível é ${nivel.nivel.nome}. Você já pode gerar seu certificado.`;
   }
 
-  lastFeedbackSpeech = `${option.resultTitle}. ${option.resultSummary}. Sinais de alerta: ${scenario.tips.join(". ")}.${scoreSpeech}`;
+  lastFeedbackSpeech = `${option.resultTitle}. ${option.resultSummary}.${seloSpeech} Sinais de alerta: ${scenario.tips.join(". ")}.${scoreSpeech}`;
   showScreen('screen-feedback');
 }
 

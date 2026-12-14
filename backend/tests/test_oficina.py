@@ -45,6 +45,10 @@ def test_material_do_teste_esta_completo():
         assert isinstance(item["golpe"], bool), f"{item['id']}: 'golpe' deve ser true ou false"
         assert len(item["id"]) <= 40
     assert len(MATERIAL["sus"]) == 10, "o SUS tem exatamente 10 perguntas"
+    for item in MATERIAL["teste"]:
+        if "link" in item:
+            assert item["link"] in item["mensagem"], f"{item['id']}: o 'link' precisa estar escrito igual na mensagem"
+    assert any("link" in item for item in MATERIAL["teste"]), "o teste precisa de ao menos uma mensagem com link"
 
 
 @pytest.mark.parametrize("notas, esperado", [
@@ -217,9 +221,10 @@ def test_relatorio_csv_para_planilha(client, monkeypatch):
     r = relatorio(client, monkeypatch, formato="csv")
     assert r.headers["content-type"].startswith("text/csv")
     linhas = r.content.decode("utf-8-sig").strip().splitlines()
-    assert linhas[0] == "oficina;participante;pre_acertos;pre_respondidas;pre_pct;pos_acertos;pos_respondidas;pos_pct;ganho_pct;sus"
+    assert linhas[0] == ("oficina;participante;pre_acertos;pre_respondidas;pre_pct;pre_links;"
+                         "pos_acertos;pos_respondidas;pos_pct;pos_links;ganho_pct;sus")
     total = len(ITENS)
-    assert linhas[1] == f"TESTE-1;1;{total // 2};{total};50,0;{total};{total};100,0;50,0;75,0"
+    assert linhas[1] == f"TESTE-1;1;{total // 2};{total};50,0;0;{total};{total};100,0;0;50,0;75,0"
 
 
 def test_relatorio_dados_brutos(client, monkeypatch):
@@ -262,3 +267,41 @@ def test_codigos_vem_da_variavel_de_ambiente():
     assert asyncio.run(repo.oficina_existe("CRAS-1"))
     assert asyncio.run(repo.oficina_existe("UBS-2"))
     assert not asyncio.run(repo.oficina_existe(""))
+
+
+# ---------------------------------------------------------------------------
+# Toque no link falso ("taxa de cliques em elementos fraudulentos")
+# ---------------------------------------------------------------------------
+COM_LINK = [i["id"] for i in MATERIAL["teste"] if i.get("link")]
+SEM_LINK = [i["id"] for i in MATERIAL["teste"] if not i.get("link")]
+
+
+def test_tocar_no_link_conta_como_erro(client):
+    assert responder(client, COM_LINK[0], "link").status_code == 204
+    assert main.repo_oficina.respostas[0]["resposta"] == "link"
+    assert main.repo_oficina.respostas[0]["acertou"] is False
+
+
+def test_nao_aceita_link_em_mensagem_sem_link(client):
+    assert responder(client, SEM_LINK[0], "link").status_code == 400
+    assert main.repo_oficina.respostas == []
+
+
+def test_relatorio_mostra_a_taxa_de_cliques_antes_e_depois(client, monkeypatch):
+    # Antes: tocou em todos os links. Depois: não tocou em nenhum.
+    for item in COM_LINK:
+        responder(client, item, "link", fase="pre")
+        responder(client, item, "golpe", fase="pos")
+    dados = relatorio(client, monkeypatch).json()
+    assert dados["itens_com_link"] == len(COM_LINK)
+    assert dados["resumo"]["pre_taxa_cliques_link_pct"] == 100.0
+    assert dados["resumo"]["pos_taxa_cliques_link_pct"] == 0.0
+    assert dados["participantes"][0]["pre_links"] == len(COM_LINK)
+    item = next(i for i in dados["itens"] if i["item"] == COM_LINK[0])
+    assert item["pre_toques_no_link"] == 1 and item["pos_toques_no_link"] == 0
+    sem = next(i for i in dados["itens"] if i["item"] == SEM_LINK[0])
+    assert "pre_toques_no_link" not in sem
+
+
+def test_taxa_de_cliques_vazia_sem_respostas(client, monkeypatch):
+    assert relatorio(client, monkeypatch).json()["resumo"]["pre_taxa_cliques_link_pct"] is None

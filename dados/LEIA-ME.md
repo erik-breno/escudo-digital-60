@@ -15,12 +15,15 @@ O número do cenário ("Cenário 10 de 10") é calculado pelo app. O título (`t
 
 | Campo | O que é |
 |---|---|
+| `id` | Nome curto e único do cenário, com letras minúsculas, números e hífen. Ex.: `"falso-sorteio"`. **Não mude depois de publicado**: é ele que guarda os selos já ganhos |
 | `title` | Título que aparece no topo. Ex.: `"Cenário 10: Falso sorteio"` |
 | `context` | Explica a situação. Ex.: `"Você recebeu este SMS..."` |
 | `avatar` | Letra ou emoji que aparece na bolinha do remetente |
 | `sender` | Nome ou número de quem mandou a mensagem |
 | `subsender` | Texto pequeno embaixo do remetente. Ex.: `"Número desconhecido"` |
-| `message` | A mensagem do golpista, do jeito que chega no celular |
+| `message` | A mensagem do golpista, do jeito que chega no celular. Endereços que começam com `http://` ou `https://` aparecem sublinhados e podem ser tocados: tocar conta como cair no golpe |
+| `linkDica` | Obrigatório se a `message` tiver link. Explicação que aparece quando a pessoa toca no link. Ex.: `"Esse endereço não é do banco..."` |
+| `selo` | O selo ganho ao acertar o cenário: `{ "emoji": "🎁", "nome": "Imune a Prêmio Falso" }`. Cada cenário precisa de um nome de selo diferente |
 | `options` | As respostas que a pessoa pode escolher (veja abaixo). Mínimo de 2 |
 | `highlights` | Trechos da mensagem que ficam marcados em amarelo depois da resposta. **Cada trecho precisa estar escrito igual na `message`**, com os mesmos acentos, maiúsculas e espaços |
 | `tips` | Dicas que aparecem depois da resposta |

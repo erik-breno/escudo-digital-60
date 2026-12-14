@@ -22,7 +22,8 @@
       "remetente": "+55 (11) 4004-0000",
       "detalhe": "Número desconhecido",
       "mensagem": "INSS: seu benefício será BLOQUEADO hoje. Atualize seus dados agora em inss-atualizacao.com para não perder o pagamento.",
-      "golpe": true
+      "golpe": true,
+      "link": "inss-atualizacao.com"
     },
     {
       "id": "familia-chegou",
@@ -38,7 +39,8 @@
       "remetente": "+55 (21) 97654-3210",
       "detalhe": "Número desconhecido",
       "mensagem": "Correios: sua encomenda está retida por falta de pagamento da taxa de R$ 12,90. Pague hoje em correios-rastreio.net para receber.",
-      "golpe": true
+      "golpe": true,
+      "link": "correios-rastreio.net"
     },
     {
       "id": "vacina-ubs",

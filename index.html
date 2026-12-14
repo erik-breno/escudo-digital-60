@@ -69,6 +69,9 @@
       <button class="btn btn-secondary btn-compact restart-sim hidden" id="btn-restart-sim" onclick="startSimulator(0)">
         🔄 Recomeçar o treino do início
       </button>
+      <button class="btn btn-secondary btn-compact btn-conquistas" id="btn-conquistas" type="button" onclick="abrirConquistas()">
+        🏅 Minhas conquistas
+      </button>
 
       <button class="action-card action-card-secondary" onclick="showScreen('screen-detective')">
         <span class="action-emoji">🔎</span>
@@ -141,6 +144,8 @@
         <p id="feedback-summary" class="text-strong mb-0">Explicação principal.</p>
       </div>
 
+      <div id="novo-selo" class="novo-selo hidden" role="status"></div>
+
       <div id="feedback-signals" class="signals-box hidden">
         <h3 class="list-title">🔍 Veja os sinais de golpe na mensagem:</h3>
         <p id="feedback-signals-text"></p>
@@ -157,6 +162,10 @@
         <h3>🏁 Fim do treino!</h3>
         <span class="score-number" id="score-number"></span>
         <p id="score-message"></p>
+        <p id="score-nivel" class="score-nivel"></p>
+        <button class="btn btn-primary btn-certificado" type="button" onclick="abrirCertificado()">
+          🎓 Gerar meu certificado
+        </button>
       </div>
 
       <button class="btn btn-primary" id="btn-next-scenario" onclick="nextScenario()">
@@ -431,6 +440,8 @@
         </div>
       </div>
 
+      <p class="input-hint hidden" id="teste-aviso" role="status"></p>
+
       <div class="teste-opcoes" role="group" aria-label="Sua resposta">
         <button class="btn btn-golpe" type="button" onclick="responderTeste('golpe')">🚨 É golpe</button>
         <button class="btn btn-seguro" type="button" onclick="responderTeste('seguro')">✅ É seguro</button>
@@ -491,6 +502,74 @@
       </button>
     </section>
 
+    <!-- TELA 10: MINHAS CONQUISTAS (selos e nível do simulador) -->
+    <section id="screen-conquistas" class="card hidden">
+      <h2>Minhas conquistas</h2>
+      <p>Cada golpe que você reconhece no simulador vale um <strong>selo</strong>. Os selos ficam guardados só neste celular.</p>
+
+      <div class="nivel-box">
+        <span class="nivel-emoji" id="nivel-emoji" aria-hidden="true">🌱</span>
+        <span class="nivel-texto">
+          <span class="nivel-rotulo">Seu nível</span>
+          <span class="nivel-nome" id="nivel-nome">Iniciante</span>
+          <span class="nivel-contagem" id="nivel-contagem"></span>
+        </span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="nivel-barra"></div>
+      </div>
+      <p class="nivel-proximo" id="nivel-proximo"></p>
+
+      <button class="btn btn-audio" type="button" onclick="falarConquistas(this)">
+        🔊 Ouvir minhas conquistas
+      </button>
+
+      <h3 class="list-title">Meus selos:</h3>
+      <ul class="selos-grade" id="selos-grade"></ul>
+
+      <button class="btn btn-primary hidden" id="btn-abrir-certificado" type="button" onclick="abrirCertificado()">
+        🎓 Gerar meu certificado
+      </button>
+      <p class="input-hint" id="certificado-dica">🎓 Termine o treino completo do simulador para ganhar o seu certificado.</p>
+
+      <button class="btn btn-primary" type="button" onclick="resumeSimulator()">
+        🛡️ Treinar para ganhar selos
+      </button>
+      <button class="btn btn-secondary btn-back" onclick="goHome()">
+        ⬅️ Voltar ao Início
+      </button>
+    </section>
+
+    <!-- TELA 11: CERTIFICADO (imagem feita no próprio celular) -->
+    <section id="screen-certificado" class="card hidden">
+      <h2>Meu certificado</h2>
+      <p>Parabéns por terminar o treino! Crie seu certificado para guardar ou mostrar para a família.</p>
+
+      <form id="cert-form" onsubmit="gerarCertificado(event)">
+        <label for="cert-nome" class="field-label">Seu nome no certificado (opcional):</label>
+        <input id="cert-nome" class="text-input" type="text" autocomplete="name" maxlength="40" placeholder="Ex.: Maria da Silva" />
+        <p class="input-hint">🔒 O nome fica só neste celular. Ele não é enviado para ninguém.</p>
+        <button class="btn btn-primary" type="submit">🎓 Criar certificado</button>
+      </form>
+
+      <div id="cert-resultado" class="cert-resultado hidden">
+        <img id="cert-imagem" class="cert-imagem" src="" alt="Seu certificado do Escudo Digital 60+" />
+        <button class="btn btn-share hidden" id="btn-cert-compartilhar" type="button" onclick="compartilharCertificado()">
+          📤 Compartilhar certificado
+        </button>
+        <a class="btn btn-secondary" id="cert-baixar" href="#" download="certificado-escudo-digital.png">
+          💾 Salvar imagem no celular
+        </a>
+      </div>
+
+      <button class="btn btn-secondary btn-back" onclick="abrirConquistas()">
+        🏅 Ver minhas conquistas
+      </button>
+      <button class="btn btn-secondary" onclick="goHome()">
+        🏠 Voltar ao Início
+      </button>
+    </section>
+
     <footer>
       Extensão Tecnológica • <strong>PET-IEG / UFOPA</strong> • Santarém - PA<br />
       <a class="footer-link" href="https://github.com/erik-breno/escudo-digital-60" target="_blank" rel="noopener">Projeto de código aberto</a>
@@ -501,6 +580,7 @@
   <script src="./js/voz.js"></script>
   <script src="./js/navegacao.js"></script>
   <script src="./js/simulador.js"></script>
+  <script src="./js/conquistas.js"></script>
   <script src="./js/contato.js"></script>
   <script src="./js/detetive.js"></script>
   <script src="./js/oficina.js"></script>

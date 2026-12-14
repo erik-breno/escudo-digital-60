@@ -396,7 +396,7 @@ async def oficina_entrar(req: OficinaEntrarRequest, request: Request):
 async def oficina_resposta(req: OficinaRespostaRequest, request: Request):
     material = _material()
     check_rate_limit(request, "oficina")
-    if req.fase not in ofc.FASES or req.resposta not in ofc.RESPOSTAS or req.item not in material.gabarito:
+    if req.fase not in ofc.FASES or not material.resposta_valida(req.item, req.resposta):
         raise HTTPException(status_code=400, detail="Resposta inválida.")
     codigo = await _oficina_valida(request, req.oficina)
     await _salvar_no_banco(repo_oficina.salvar_resposta({

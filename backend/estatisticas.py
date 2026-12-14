@@ -37,6 +37,8 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
     "app_aberto": None,
     "simulador_resposta": frozenset({"certa", "errada"}),
     "simulador_concluido": None,
+    "simulador_link": frozenset({"tocou", "nao_tocou"}),  # tocou no link falso do cenário?
+    "certificado": None,
     "emergencia_aberta": None,
     "ligacao": frozenset({"190", "135", "145", "procon", "contato"}),
     "resultado_compartilhado": frozenset({"familiar", "contato"}),
@@ -50,7 +52,7 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
 
 # Eventos que o navegador pode enviar (os de análise só o servidor conta)
 EVENTOS_DO_APP = frozenset(
-    {"app_aberto", "simulador_resposta", "simulador_concluido", "emergencia_aberta",
+    {"app_aberto", "simulador_resposta", "simulador_concluido", "simulador_link", "certificado", "emergencia_aberta",
      "ligacao", "resultado_compartilhado", "avaliacao"}
 )
 

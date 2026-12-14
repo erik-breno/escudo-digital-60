@@ -1,5 +1,6 @@
 [
   {
+    "id": "falso-parente",
     "title": "Cenário 1: Pedido urgente no WhatsApp",
     "context": "Você recebeu esta mensagem de um número que não está salvo na sua agenda, mas usa a foto do seu filho(a).",
     "avatar": "F",
@@ -35,9 +36,14 @@
       "Desconfie sempre de números novos pedindo dinheiro com muita pressa.",
       "Ligue para o número antigo do familiar antes de fazer qualquer Pix.",
       "Nunca transfira valores para contas de terceiros desconhecidos."
-    ]
+    ],
+    "selo": {
+      "emoji": "👨‍👩‍👧",
+      "nome": "Protetor da Família"
+    }
   },
   {
+    "id": "inss-prova-vida",
     "title": "Cenário 2: Mensagem sobre benefício do INSS",
     "context": "Você recebeu um SMS avisando sobre um suposto bloqueio na sua aposentadoria ou benefício.",
     "avatar": "INSS",
@@ -66,9 +72,15 @@
       "O INSS não manda links por SMS ou WhatsApp para fazer Prova de Vida.",
       "Sites verdadeiros do governo terminam sempre em .gov.br.",
       "Em caso de dúvida, ligue gratuitamente para o telefone 135."
-    ]
+    ],
+    "selo": {
+      "emoji": "🏛️",
+      "nome": "Guardião do Benefício"
+    },
+    "linkDica": "O endereço gov-prova-vida-segura.com não é do governo: sites oficiais terminam em .gov.br. A prova de vida é feita no aplicativo Meu INSS ou no banco, nunca por link de SMS."
   },
   {
+    "id": "falsa-central",
     "title": "Cenário 3: Falsa Central de Segurança do Banco",
     "context": "Você recebeu uma mensagem no WhatsApp dizendo que tentaram fazer uma compra no seu cartão e pedindo para instalar um aplicativo de suporte.",
     "avatar": "🏦",
@@ -98,9 +110,15 @@
       "Bancos nunca pedem sua senha nem pedem para instalar aplicativos por link.",
       "Verifique se o perfil tem o selo azul oficial; na dúvida, ignore a mensagem.",
       "Ligue sempre para o telefone oficial impresso atrás do seu cartão."
-    ]
+    ],
+    "selo": {
+      "emoji": "🏦",
+      "nome": "Escudo do Banco"
+    },
+    "linkDica": "O endereço suporte-seguro-app.net não é de banco nenhum. Banco não manda link para baixar aplicativo de 'proteção' e nunca pede sua senha. Na dúvida, ligue para o número atrás do cartão."
   },
   {
+    "id": "pix-errado",
     "title": "Cenário 4: O Golpe do 'Pix Errado'",
     "context": "Um número desconhecido manda mensagem dizendo que fez um Pix por engano para você e pede para devolver para outra conta.",
     "avatar": "?",
@@ -130,9 +148,14 @@
       "Nunca devolva um Pix para uma chave diferente de quem enviou.",
       "Confira primeiro no aplicativo do seu banco se o dinheiro realmente entrou.",
       "Use exclusivamente a opção 'Devolver Pix' dentro do extrato bancário."
-    ]
+    ],
+    "selo": {
+      "emoji": "💸",
+      "nome": "Mestre do Pix"
+    }
   },
   {
+    "id": "premio-falso",
     "title": "Cenário 5: Prêmio ou Benefício Liberado",
     "context": "Você recebeu uma mensagem dizendo que ganhou um vale-compras de aniversário e precisa apenas pagar uma taxa de entrega.",
     "avatar": "🎁",
@@ -162,9 +185,15 @@
       "Ninguém ganha prêmios em dinheiro sem ter participado de um sorteio oficial.",
       "Nunca pague taxas via Pix para 'liberar' prêmios ou benefícios.",
       "Desconfie de mensagens com rótulo 'Encaminhada' no WhatsApp."
-    ]
+    ],
+    "selo": {
+      "emoji": "🎁",
+      "nome": "Imune a Prêmio Falso"
+    },
+    "linkDica": "O endereço resgate-premio-oficial.com é um site falso, mesmo com a palavra 'oficial'. Prêmio de verdade não cobra taxa para ser liberado."
   },
   {
+    "id": "encomenda-taxa",
     "title": "Cenário 6: Encomenda retida com taxa",
     "context": "Você recebeu um SMS dizendo que uma encomenda sua está parada e precisa pagar uma pequena taxa para ela ser entregue.",
     "avatar": "📦",
@@ -195,9 +224,15 @@
       "Desconfie de taxas para liberar encomendas, principalmente se você não comprou nada.",
       "Nunca pague nada por links recebidos em SMS ou WhatsApp.",
       "Confira a entrega no aplicativo ou site oficial da loja."
-    ]
+    ],
+    "selo": {
+      "emoji": "📦",
+      "nome": "Detetive de Encomendas"
+    },
+    "linkDica": "O endereço rastreio-entrega-taxa.com não é dos Correios. Confira suas encomendas só no aplicativo oficial ou digitando você mesmo o endereço do site."
   },
   {
+    "id": "boleto-falso",
     "title": "Cenário 7: Boleto com desconto",
     "context": "Você recebeu no WhatsApp um boleto da sua conta de luz com um grande desconto para pagar hoje.",
     "avatar": "💡",
@@ -227,9 +262,14 @@
       "Empresas não oferecem grandes descontos por WhatsApp com prazo de horas.",
       "Antes de pagar, confira o nome do beneficiário que aparece no aplicativo do banco.",
       "Pegue a segunda via só no aplicativo ou site oficial da empresa."
-    ]
+    ],
+    "selo": {
+      "emoji": "🧾",
+      "nome": "Fiscal de Boletos"
+    }
   },
   {
+    "id": "codigo-whatsapp",
     "title": "Cenário 8: Pedido do código do WhatsApp",
     "context": "Uma pessoa diz ser de uma pesquisa do posto de saúde e pede o código que acabou de chegar por SMS no seu celular.",
     "avatar": "🏥",
@@ -259,9 +299,14 @@
       "Nunca passe para ninguém códigos que chegam por SMS.",
       "Ative a verificação em duas etapas nas configurações do WhatsApp.",
       "Se o WhatsApp for clonado, avise a família por outro meio na hora."
-    ]
+    ],
+    "selo": {
+      "emoji": "🔐",
+      "nome": "Cadeado do WhatsApp"
+    }
   },
   {
+    "id": "emprestimo-falso",
     "title": "Cenário 9: Empréstimo liberado no benefício",
     "context": "Você recebeu uma mensagem dizendo que existe um empréstimo consignado já liberado para você, sem ter pedido nada.",
     "avatar": "💰",
@@ -291,6 +336,10 @@
       "Empréstimo de verdade só acontece quando você pede.",
       "Nunca envie foto de documento ou selfie para desconhecidos.",
       "Confira os empréstimos no seu benefício pelo aplicativo Meu INSS ou pelo 135."
-    ]
+    ],
+    "selo": {
+      "emoji": "🪪",
+      "nome": "Dono dos Documentos"
+    }
   }
 ]

@@ -181,6 +181,7 @@ async function entrarOficina(fase) {
   saveState({ oficina: { codigo, participante } });
   const total = oficinaMaterial.teste.length;
   const salvo = progressoOficina(codigo, participante, fase);
+  document.getElementById('teste-aviso').classList.add('hidden');
   oficinaSessao = {
     oficina: codigo,
     participante,
@@ -217,7 +218,10 @@ function mostrarItemTeste() {
   document.getElementById('teste-avatar').textContent = letra ? letra[1].toUpperCase() : '📱';
   document.getElementById('teste-remetente').textContent = item.remetente;
   document.getElementById('teste-canal').textContent = item.canal;
-  document.getElementById('teste-mensagem').textContent = item.mensagem;
+  // Se a mensagem tem link, ele aparece sublinhado. Tocar nele conta como
+  // resposta "link" (mede quantos tocariam no link falso).
+  mostrarMensagemComLinks(document.getElementById('teste-mensagem'), item.mensagem,
+    item.link ? [item.link] : [], () => responderTeste('link'));
 
   showScreen('screen-teste');
   preloadSpeech(textoFalaItem(item));
@@ -234,6 +238,12 @@ function falarItemTeste(btn) {
 function responderTeste(resposta) {
   const s = oficinaSessao;
   if (!s || !oficinaMaterial) return;
+  // Aviso neutro (sem dizer se acertou): o teste não mostra a resposta certa
+  const aviso = document.getElementById('teste-aviso');
+  aviso.textContent = resposta === 'link'
+    ? '👉 Você tocou no link. Sua resposta foi guardada. Veja a próxima mensagem.'
+    : '';
+  aviso.classList.toggle('hidden', resposta !== 'link');
   const item = itemAtual();
   if (!(item.id in s.respostas)) {
     s.respostas[item.id] = resposta;
@@ -258,7 +268,7 @@ function responderTeste(resposta) {
 function acertosDaSessao(respostas) {
   return oficinaMaterial.teste.filter((item) => {
     const r = respostas[item.id];
-    return r && r !== 'nao_sei' && (r === 'golpe') === item.golpe;
+    return (r === 'golpe' || r === 'seguro') && (r === 'golpe') === item.golpe;
   }).length;
 }
 

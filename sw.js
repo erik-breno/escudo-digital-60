@@ -1,4 +1,4 @@
-const CACHE_NAME = 'escudo-digital-v20';
+const CACHE_NAME = 'escudo-digital-v21';
 const FONT_CACHE = 'escudo-digital-fontes-v1';
 const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [
@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   './js/voz.js',
   './js/navegacao.js',
   './js/simulador.js',
+  './js/conquistas.js',
   './js/contato.js',
   './js/detetive.js',
   './js/oficina.js',
