@@ -387,6 +387,14 @@ body.high-contrast .btn-seguro { background-color: #4ade80; color: #000000; }
 
 .oficina-link { margin-top: 8px; }
 
+.footer-link {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 8px 4px;
+  color: inherit;
+  font-weight: 700;
+}
+
 .sus-pergunta {
   font-size: calc(22px * var(--font-scale));
   font-weight: 700;

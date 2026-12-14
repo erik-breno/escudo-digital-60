@@ -13,7 +13,7 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 
 - **Simulador de golpes:** cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
-- **Proteção de dados (LGPD):** CPF, telefone, e-mail e números de conta são mascarados no backend antes de chegar à IA.
+- **Proteção de dados (LGPD):** CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix (inclusive aleatórias e "Pix copia e cola") e nomes de pessoas em situações comuns ("meu nome é...", "Sr./Dona...", "Favorecido:") são mascarados no backend antes de chegar à IA. Nomes soltos, sem essas pistas, não são reconhecidos (ver `backend/privacidade.py`).
 - **Leitura em voz alta:** voz neural em português para quem tem dificuldade de leitura.
 - **Acessibilidade:** alto contraste e ajuste do tamanho da fonte.
 - **Emergência:** telefones oficiais gratuitos para denúncia e ajuda.
@@ -154,6 +154,13 @@ Acrescente `&oficina=CRAS-NOVA-2027` para ver uma oficina só. As médias consid
 
 - [x] Restringir o CORS ao domínio do GitHub Pages
 - [x] Testes automatizados da função de sanitização de dados
+
+## Licença
+
+Este é um projeto aberto, como prevê o plano de trabalho ("solução tecnológica gratuita, aberta e replicável"):
+
+- **Código** (HTML, CSS, JavaScript, Python): [licença MIT](LICENSE). Pode ser usado, copiado e modificado por qualquer pessoa, inclusive por outros grupos PET, desde que se mantenha o aviso de autoria.
+- **Conteúdo educativo** (cenários, teste da oficina, perguntas do SUS, na pasta `dados/`): [CC BY 4.0](dados/LICENCA.md). Pode ser adaptado para oficinas, cartilhas e pesquisas, dando o crédito ao projeto.
 
 ## Autor
 
