@@ -1,0 +1,296 @@
+[
+  {
+    "title": "Cenário 1: Pedido urgente no WhatsApp",
+    "context": "Você recebeu esta mensagem de um número que não está salvo na sua agenda, mas usa a foto do seu filho(a).",
+    "avatar": "F",
+    "sender": "+55 (93) 99123-4567",
+    "subsender": "Número desconhecido",
+    "message": "Oi mãe/pai, tudo bem? Meu celular caiu e quebrou, estou usando esse número novo provisório. Preciso pagar uma conta hoje urgente mas meu aplicativo do banco bloqueou. Consegue fazer um Pix de R$ 850,00 para um amigo meu? Amanhã eu te devolvo!",
+    "options": [
+      {
+        "text": "Fazer o Pix rápido para ajudar logo",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! Isso é o Golpe do Falso Parente",
+        "resultSummary": "Você cairia no golpe. Golpistas pegam fotos públicas nas redes sociais e fingem urgência para você transferir dinheiro sem pensar."
+      },
+      {
+        "text": "Ligar para o número antigo do meu filho(a) para confirmar",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você evitou o golpe!",
+        "resultSummary": "Esta é a atitude mais segura. Sempre confirme por ligação no número antigo ou pergunte algo que só a família saberia."
+      },
+      {
+        "text": "Pedir a chave Pix para ver o nome da pessoa",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! O golpista inventa uma desculpa",
+        "resultSummary": "Mesmo aparecendo o nome de um desconhecido no Pix, o golpista dirá que é a conta de um 'amigo' ou 'fornecedor'. Nunca transfira sem ligar antes."
+      }
+    ],
+    "highlights": [
+      "estou usando esse número novo provisório",
+      "urgente",
+      "Pix de R$ 850,00 para um amigo meu"
+    ],
+    "tips": [
+      "Desconfie sempre de números novos pedindo dinheiro com muita pressa.",
+      "Ligue para o número antigo do familiar antes de fazer qualquer Pix.",
+      "Nunca transfira valores para contas de terceiros desconhecidos."
+    ]
+  },
+  {
+    "title": "Cenário 2: Mensagem sobre benefício do INSS",
+    "context": "Você recebeu um SMS avisando sobre um suposto bloqueio na sua aposentadoria ou benefício.",
+    "avatar": "INSS",
+    "sender": "AVISO-GOV (SMS)",
+    "subsender": "Mensagem de texto",
+    "message": "INSS INFORMA: Seu beneficio sera suspenso em 24h por falta de Prova de Vida. Evite o bloqueio atualizando seus dados agora: http://gov-prova-vida-segura.com",
+    "options": [
+      {
+        "text": "Clicar no link azul e digitar meu CPF e senha",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! Este link é falso (Phishing)",
+        "resultSummary": "Você entregaria seus dados aos golpistas. O INSS não envia links por SMS ou WhatsApp pedindo senha ou dados bancários."
+      },
+      {
+        "text": "Ignorar a mensagem e conferir direto no aplicativo oficial Meu INSS",
+        "isSafe": true,
+        "resultTitle": "✅ Excelente decisão! Você está protegido!",
+        "resultSummary": "Sites oficiais do governo brasileiro sempre terminam em '.gov.br'. Nunca clique em links recebidos por mensagem."
+      }
+    ],
+    "highlights": [
+      "Seu beneficio sera suspenso em 24h",
+      "http://gov-prova-vida-segura.com"
+    ],
+    "tips": [
+      "O INSS não manda links por SMS ou WhatsApp para fazer Prova de Vida.",
+      "Sites verdadeiros do governo terminam sempre em .gov.br.",
+      "Em caso de dúvida, ligue gratuitamente para o telefone 135."
+    ]
+  },
+  {
+    "title": "Cenário 3: Falsa Central de Segurança do Banco",
+    "context": "Você recebeu uma mensagem no WhatsApp dizendo que tentaram fazer uma compra no seu cartão e pedindo para instalar um aplicativo de suporte.",
+    "avatar": "🏦",
+    "sender": "Suporte Segurança Bancária",
+    "subsender": "Conta comercial sem selo azul",
+    "message": "ALERTA DE SEGURANÇA: Identificamos uma compra suspeita de R$ 2.490,00 no seu cartão agora. Caso não reconheça, baixe nosso aplicativo de proteção para cancelar: http://suporte-seguro-app.net ou informe sua senha de 4 dígitos.",
+    "options": [
+      {
+        "text": "Baixar o aplicativo ou informar minha senha para cancelar a compra",
+        "isSafe": false,
+        "resultTitle": "⚠️ Perigo! É o Golpe da Falsa Central",
+        "resultSummary": "Esse aplicativo permite que o golpista mexa no seu celular à distância e limpe sua conta bancária. Nenhum banco pede senha ou instalação de aplicativos por link."
+      },
+      {
+        "text": "Não clicar em nada e ligar para o telefone escrito atrás do meu cartão",
+        "isSafe": true,
+        "resultTitle": "✅ Perfeito! Atitude 100% segura!",
+        "resultSummary": "Ao ligar pelo número oficial impresso no verso do cartão (usando outro telefone se possível), você fala direto com o banco verdadeiro."
+      }
+    ],
+    "highlights": [
+      "baixe nosso aplicativo de proteção",
+      "http://suporte-seguro-app.net",
+      "informe sua senha de 4 dígitos"
+    ],
+    "tips": [
+      "Bancos nunca pedem sua senha nem pedem para instalar aplicativos por link.",
+      "Verifique se o perfil tem o selo azul oficial; na dúvida, ignore a mensagem.",
+      "Ligue sempre para o telefone oficial impresso atrás do seu cartão."
+    ]
+  },
+  {
+    "title": "Cenário 4: O Golpe do 'Pix Errado'",
+    "context": "Um número desconhecido manda mensagem dizendo que fez um Pix por engano para você e pede para devolver para outra conta.",
+    "avatar": "?",
+    "sender": "+55 (91) 98456-1122",
+    "subsender": "Número desconhecido",
+    "message": "Bom dia! Por favor me ajuda, acabei de fazer um Pix de R$ 400,00 errado para a sua chave sem querer, é o dinheiro do remédio da minha mãe. Pode devolver para essa outra chave Pix aqui: 84920192-chave-terceiro? Deus te abençoe!",
+    "options": [
+      {
+        "text": "Transferir R$ 400,00 para a chave que a pessoa mandou na mensagem",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! Você cairia no Golpe do Pix Errado",
+        "resultSummary": "O golpista aciona a devolução oficial no banco (MED) ao mesmo tempo em que você manda o dinheiro para outra conta, fazendo você perder o valor em dobro."
+      },
+      {
+        "text": "Conferir o extrato do meu banco e usar apenas o botão 'Devolver Pix' oficial",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você agiu da forma certa!",
+        "resultSummary": "Se o dinheiro realmente caiu na sua conta, a devolução deve ser feita apenas pela função 'Devolver' do próprio banco, que manda de volta para a mesma conta de origem."
+      }
+    ],
+    "highlights": [
+      "Pix de R$ 400,00 errado",
+      "é o dinheiro do remédio da minha mãe",
+      "devolver para essa outra chave Pix"
+    ],
+    "tips": [
+      "Nunca devolva um Pix para uma chave diferente de quem enviou.",
+      "Confira primeiro no aplicativo do seu banco se o dinheiro realmente entrou.",
+      "Use exclusivamente a opção 'Devolver Pix' dentro do extrato bancário."
+    ]
+  },
+  {
+    "title": "Cenário 5: Prêmio ou Benefício Liberado",
+    "context": "Você recebeu uma mensagem dizendo que ganhou um vale-compras de aniversário e precisa apenas pagar uma taxa de entrega.",
+    "avatar": "🎁",
+    "sender": "Promoção Nacional",
+    "subsender": "Mensagem encaminhada",
+    "message": "PARABÉNS! Seu CPF foi sorteado no programa Cliente Fiel e ganhou uma cesta + R$ 1.000,00 no Pix! Para liberar o envio hoje, pague apenas a taxa de emissão de R$ 39,90 neste link: http://resgate-premio-oficial.com",
+    "options": [
+      {
+        "text": "Pagar os R$ 39,90 no Pix para receber os R$ 1.000,00",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! É um golpe de falsa premiação",
+        "resultSummary": "Você perderia os R$ 39,90 e não receberia prêmio nenhum. Nenhum sorteio verdadeiro cobra taxa antecipada para entregar dinheiro."
+      },
+      {
+        "text": "Apagar a mensagem e não pagar nenhuma taxa",
+        "isSafe": true,
+        "resultTitle": "✅ Excelente! Você não caiu na armadilha!",
+        "resultSummary": "Desconfie sempre de dinheiro fácil ou prêmios de sorteios dos quais você nunca participou."
+      }
+    ],
+    "highlights": [
+      "Seu CPF foi sorteado",
+      "pague apenas a taxa de emissão de R$ 39,90",
+      "http://resgate-premio-oficial.com"
+    ],
+    "tips": [
+      "Ninguém ganha prêmios em dinheiro sem ter participado de um sorteio oficial.",
+      "Nunca pague taxas via Pix para 'liberar' prêmios ou benefícios.",
+      "Desconfie de mensagens com rótulo 'Encaminhada' no WhatsApp."
+    ]
+  },
+  {
+    "title": "Cenário 6: Encomenda retida com taxa",
+    "context": "Você recebeu um SMS dizendo que uma encomenda sua está parada e precisa pagar uma pequena taxa para ela ser entregue.",
+    "avatar": "📦",
+    "sender": "RASTREIO (SMS)",
+    "subsender": "Mensagem de texto",
+    "message": "Sua encomenda esta retida no centro de distribuicao por falta de pagamento da taxa de reenvio de R$ 12,90. Regularize hoje ou ela sera devolvida: http://rastreio-entrega-taxa.com",
+    "options": [
+      {
+        "text": "Pagar a taxa pelo link, afinal é um valor pequeno",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! É o Golpe da Falsa Entrega",
+        "resultSummary": "O site falso rouba os dados do seu cartão. Depois da 'taxa pequena', os golpistas fazem compras grandes no seu nome."
+      },
+      {
+        "text": "Não clicar e conferir a entrega no aplicativo ou site da loja onde comprei",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você evitou o golpe!",
+        "resultSummary": "Acompanhe sempre a entrega pelo aplicativo ou site da loja, digitando o endereço você mesmo. Se você não comprou nada, é golpe com certeza."
+      }
+    ],
+    "highlights": [
+      "retida",
+      "taxa de reenvio de R$ 12,90",
+      "Regularize hoje ou ela sera devolvida",
+      "http://rastreio-entrega-taxa.com"
+    ],
+    "tips": [
+      "Desconfie de taxas para liberar encomendas, principalmente se você não comprou nada.",
+      "Nunca pague nada por links recebidos em SMS ou WhatsApp.",
+      "Confira a entrega no aplicativo ou site oficial da loja."
+    ]
+  },
+  {
+    "title": "Cenário 7: Boleto com desconto",
+    "context": "Você recebeu no WhatsApp um boleto da sua conta de luz com um grande desconto para pagar hoje.",
+    "avatar": "💡",
+    "sender": "Atendimento Contas",
+    "subsender": "Conta comercial sem selo",
+    "message": "Ola! Sua fatura de energia esta com 40% de desconto pagando ate hoje. Segue o boleto atualizado em PDF. Apos o vencimento o desconto sera cancelado.",
+    "options": [
+      {
+        "text": "Pagar o boleto da mensagem para aproveitar o desconto",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! É o Golpe do Boleto Falso",
+        "resultSummary": "O boleto parece verdadeiro, mas o dinheiro vai para a conta do golpista e a sua conta de luz continua sem pagar."
+      },
+      {
+        "text": "Pegar a segunda via no aplicativo oficial da empresa de energia",
+        "isSafe": true,
+        "resultTitle": "✅ Perfeito! Atitude segura!",
+        "resultSummary": "Pegue boletos sempre no aplicativo ou site oficial. Na hora de pagar, confira se o nome do beneficiário é mesmo o da empresa."
+      }
+    ],
+    "highlights": [
+      "40% de desconto",
+      "pagando ate hoje",
+      "boleto atualizado"
+    ],
+    "tips": [
+      "Empresas não oferecem grandes descontos por WhatsApp com prazo de horas.",
+      "Antes de pagar, confira o nome do beneficiário que aparece no aplicativo do banco.",
+      "Pegue a segunda via só no aplicativo ou site oficial da empresa."
+    ]
+  },
+  {
+    "title": "Cenário 8: Pedido do código do WhatsApp",
+    "context": "Uma pessoa diz ser de uma pesquisa do posto de saúde e pede o código que acabou de chegar por SMS no seu celular.",
+    "avatar": "🏥",
+    "sender": "+55 (93) 99210-3344",
+    "subsender": "Número desconhecido",
+    "message": "Ola, bom dia! Aqui e da pesquisa de satisfacao do posto de saude. Para confirmar seu cadastro, enviamos um codigo de 6 digitos por SMS. Pode me falar o codigo, por favor? E rapidinho!",
+    "options": [
+      {
+        "text": "Passar o código, já que é só uma pesquisa",
+        "isSafe": false,
+        "resultTitle": "⚠️ Perigo! É o Golpe da Clonagem do WhatsApp",
+        "resultSummary": "Esse código é a chave do seu WhatsApp. Com ele, o golpista entra na sua conta e pede dinheiro aos seus familiares fingindo ser você."
+      },
+      {
+        "text": "Não passar o código e ativar a verificação em duas etapas no WhatsApp",
+        "isSafe": true,
+        "resultTitle": "✅ Excelente! Seu WhatsApp está protegido!",
+        "resultSummary": "Nunca passe códigos que chegam por SMS. A verificação em duas etapas cria uma senha extra que impede a clonagem."
+      }
+    ],
+    "highlights": [
+      "enviamos um codigo de 6 digitos por SMS",
+      "Pode me falar o codigo",
+      "E rapidinho!"
+    ],
+    "tips": [
+      "Nunca passe para ninguém códigos que chegam por SMS.",
+      "Ative a verificação em duas etapas nas configurações do WhatsApp.",
+      "Se o WhatsApp for clonado, avise a família por outro meio na hora."
+    ]
+  },
+  {
+    "title": "Cenário 9: Empréstimo liberado no benefício",
+    "context": "Você recebeu uma mensagem dizendo que existe um empréstimo consignado já liberado para você, sem ter pedido nada.",
+    "avatar": "💰",
+    "sender": "Credito Consignado",
+    "subsender": "Mensagem encaminhada",
+    "message": "Sr(a)., consta um valor de R$ 5.300,00 de emprestimo consignado liberado em seu beneficio. Para receber hoje, envie uma foto do seu documento e uma selfie segurando ele.",
+    "options": [
+      {
+        "text": "Mandar a foto do documento e a selfie para receber o dinheiro",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! É o Golpe do Falso Empréstimo",
+        "resultSummary": "Com seu documento e sua selfie, os golpistas fazem empréstimos de verdade no seu nome, e as parcelas são descontadas da sua aposentadoria."
+      },
+      {
+        "text": "Não mandar nada e conferir no aplicativo Meu INSS ou no meu banco",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você protegeu sua aposentadoria!",
+        "resultSummary": "Ninguém libera empréstimo sem você pedir. No aplicativo Meu INSS você confere todos os empréstimos feitos no seu benefício."
+      }
+    ],
+    "highlights": [
+      "R$ 5.300,00",
+      "liberado em seu beneficio",
+      "envie uma foto do seu documento e uma selfie"
+    ],
+    "tips": [
+      "Empréstimo de verdade só acontece quando você pede.",
+      "Nunca envie foto de documento ou selfie para desconhecidos.",
+      "Confira os empréstimos no seu benefício pelo aplicativo Meu INSS ou pelo 135."
+    ]
+  }
+]

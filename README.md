@@ -31,6 +31,23 @@ index.html + sw.js   ── HTTPS ──▶  FastAPI
                                     └─ /evento    → contagem anônima de uso
 ```
 
+### Arquivos do app
+
+```
+index.html            telas do app (só HTML)
+css/estilo.css        aparência (cores, letras, modo escuro, alto contraste)
+js/base.js            configuração, dados salvos no celular, cenários, contagem de uso
+js/voz.js             letra, contraste e leitura em voz alta
+js/navegacao.js       troca de telas e início do app
+js/simulador.js       simulador de golpes
+js/contato.js         contato de confiança
+js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
+dados/cenarios.json   cenários do simulador: veja dados/LEIA-ME.md para editar
+sw.js                 funcionamento sem internet (PWA)
+```
+
+Ao criar um arquivo novo de CSS, JS ou dados, inclua-o também na lista `ASSETS_TO_CACHE` do `sw.js` e troque o número em `CACHE_NAME`. Assim ele continua funcionando sem internet.
+
 ## Tecnologias
 
 - **Frontend:** HTML, CSS, JavaScript puro, Service Worker, Web App Manifest

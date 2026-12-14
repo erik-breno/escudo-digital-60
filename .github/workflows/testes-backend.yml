@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "backend/**"
+      - "dados/**"
       - ".github/workflows/testes-backend.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "dados/**"
 
 jobs:
   testes:

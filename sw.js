@@ -1,9 +1,17 @@
-const CACHE_NAME = 'escudo-digital-v17';
+const CACHE_NAME = 'escudo-digital-v18';
 const FONT_CACHE = 'escudo-digital-fontes-v1';
 const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './css/estilo.css',
+  './js/base.js',
+  './js/voz.js',
+  './js/navegacao.js',
+  './js/simulador.js',
+  './js/contato.js',
+  './js/detetive.js',
+  './dados/cenarios.json',
   './manifest.json',
   './icon.svg',
   './icons/icon-192.png',
@@ -109,20 +117,24 @@ self.addEventListener('fetch', (event) => {
   // API (/analisar, /falar) e outros domínios: o navegador cuida normalmente
   if (url.origin !== self.location.origin) return;
 
-  // Página (HTML): busca primeiro na internet, para sempre receber a versão nova.
-  // Sem conexão, usa a cópia guardada.
-  if (request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+  // Página, estilos, código e cenários: busca primeiro na internet, para sempre
+  // receber a versão nova (e todos os arquivos da MESMA versão). Sem conexão,
+  // usa a cópia guardada.
+  const isPage = request.mode === 'navigate';
+  if (isPage || /\.(html|css|js|json)$/.test(url.pathname)) {
     event.respondWith(
       fetch(request)
         .then((response) => putInCache(request, response))
         .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match('./index.html'))
+          caches.match(request).then((cached) =>
+            cached || (isPage ? caches.match('./index.html') : Response.error())
+          )
         )
     );
     return;
   }
 
-  // Demais arquivos (ícone, manifest): responde rápido com a cópia guardada
+  // Demais arquivos (ícones): responde rápido com a cópia guardada
   // e atualiza a cópia em segundo plano.
   event.respondWith(
     caches.match(request).then((cached) => {
