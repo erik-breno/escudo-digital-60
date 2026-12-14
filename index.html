@@ -198,7 +198,7 @@
         <strong>🔒 Sobre seus dados:</strong>
         <ul>
           <li>No <strong>texto</strong>, o app esconde CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix e nomes de pessoas (como "meu nome é..." ou "Dona Maria") antes de enviar.</li>
-          <li>O <strong>print</strong> é enviado como está para a Inteligência Artificial do Google (Gemini) fazer a análise. Antes de enviar, <strong>corte ou cubra</strong> seu nome, CPF, saldo e dados do banco.</li>
+          <li>No <strong>print</strong>, você mesmo cobre seu nome, CPF, saldo e dados do banco com a <strong>tarja preta</strong> (passando o dedo). Só a foto com as tarjas vai para a Inteligência Artificial do Google (Gemini).</li>
           <li>Ao usar o botão <strong>Falar</strong>, sua voz é transformada em texto pelo serviço de voz do navegador (no Android, do Google).</li>
           <li>O Escudo Digital não guarda suas mensagens nem seus prints.</li>
           <li>Para o relatório do projeto, o app só <strong>conta</strong> quantas vezes cada parte é usada, sem saber quem usou.</li>
@@ -211,9 +211,15 @@
       </button>
 
       <div id="image-preview-container" class="upload-preview hidden">
-        <p class="upload-preview-title">✅ Print carregado com sucesso:</p>
-        <img id="image-preview" src="" alt="Prévia do print selecionado" />
-        <p class="upload-preview-warning">⚠️ Confira a foto: se aparecer seu CPF, saldo ou senha, remova e envie um print cortado.</p>
+        <p class="upload-preview-title">✅ Print carregado. Agora cubra os seus dados:</p>
+        <p class="tarja-instrucao">🖍️ <strong>Passe o dedo</strong> sobre o seu nome, CPF, saldo, número de conta e foto. Fica uma tarja preta por cima.</p>
+        <canvas id="tarja-canvas" class="tarja-canvas" width="0" height="0" role="img" aria-label="Seu print. Passe o dedo sobre os dados pessoais para cobrir com uma tarja preta."></canvas>
+        <p class="tarja-status" id="tarja-status" role="status"></p>
+        <div class="tarja-ferramentas">
+          <button class="btn btn-secondary btn-compact" id="btn-tarja-grossura" type="button" onclick="trocarGrossuraTarja()">🖍️ Tarja média</button>
+          <button class="btn btn-secondary btn-compact" id="btn-tarja-desfazer" type="button" onclick="desfazerTarja()" disabled>↩️ Desfazer</button>
+        </div>
+        <p class="upload-preview-warning">⚠️ Só a foto com as tarjas é enviada. Se for difícil cobrir, corte o print na galeria do celular e escolha de novo.</p>
         <button class="btn btn-secondary btn-compact" onclick="clearUploadedImage()">
           🗑️ Remover esta foto
         </button>
@@ -676,6 +682,7 @@
   <script src="./js/conquistas.js"></script>
   <script src="./js/contato.js"></script>
   <script src="./js/detetive.js"></script>
+  <script src="./js/tarja.js"></script>
   <script src="./js/oficina.js"></script>
   <script src="./js/instalar.js"></script>
 </body>

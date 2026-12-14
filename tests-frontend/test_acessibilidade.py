@@ -69,6 +69,17 @@ def _detetive_com_resultado(page):
     expect(page.locator("#detective-result .risk-badge")).to_be_visible()
 
 
+def _detetive_com_print(page):
+    from test_tarja import PRINT, passar_o_dedo
+    page.evaluate("showScreen('screen-detective')")
+    page.locator("#image-input").set_input_files(
+        files=[{"name": "print.png", "mimeType": "image/png", "buffer": PRINT}])
+    expect(page.locator("#tarja-canvas")).to_be_visible()
+    page.wait_for_function("document.getElementById('tarja-canvas').width === 600")
+    passar_o_dedo(page)
+    expect(page.locator("#tarja-status")).to_contain_text("1 tarja")
+
+
 def _emergencia(page):
     page.evaluate("showScreen('screen-emergency')")
     expect(page.locator("#screen-emergency")).to_be_visible()
@@ -126,6 +137,7 @@ TELAS = {
     "resultado-com-selo": _resultado_com_selo,
     "fim-do-treino": _fim_do_treino,
     "detetive-com-resultado": _detetive_com_resultado,
+    "detetive-com-print": _detetive_com_print,
     "emergencia": _emergencia,
     "conquistas": _conquistas,
     "certificado": _certificado,

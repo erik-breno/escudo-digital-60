@@ -13,7 +13,7 @@ function handleImageUpload(event) {
   processImageFile(file);
 }
 
-// Reduz a foto (máx. 900 px de largura, JPEG) e mostra a prévia.
+// Reduz a foto (máx. 900 px de largura) e abre no quadro de tarja.
 // Usada pela galeria e pelo menu "Compartilhar" do celular.
 function processImageFile(file, onReady) {
   const reader = new FileReader();
@@ -38,10 +38,9 @@ function processImageFile(file, onReady) {
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
 
-      uploadedImageMime = "image/jpeg";
-      uploadedImageBase64 = canvas.toDataURL("image/jpeg", 0.75);
-
-      document.getElementById('image-preview').src = uploadedImageBase64;
+      // Abre a foto no quadro de tarja (js/tarja.js): a pessoa cobre os dados
+      // pessoais e só a foto coberta é enviada
+      iniciarTarja(canvas);
       document.getElementById('image-preview-container').classList.remove('hidden');
       if (onReady) onReady();
     };
@@ -103,7 +102,7 @@ async function receiveSharedContent() {
 function clearUploadedImage() {
   uploadedImageBase64 = null;
   document.getElementById('image-input').value = "";
-  document.getElementById('image-preview').src = "";
+  limparTarja();
   document.getElementById('image-preview-container').classList.add('hidden');
 }
 
@@ -365,6 +364,8 @@ async function analyzeMessage() {
 
   analyzeBtn.disabled = true;
   analyzeBtn.textContent = '⏳ Analisando...';
+  // Contagem anônima: quantos prints vão com tarja (para o relatório do PET)
+  if (uploadedImageBase64) trackEvent('print_tarja', quantasTarjas() ? 'com' : 'sem');
 
   try {
     const response = await fetch(`${API_BASE}/analisar`, {

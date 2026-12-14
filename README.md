@@ -14,6 +14,7 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 - **Simulador de golpes:** 14 cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta. Cinco são golpes comuns no Pará (Bolsa Família, conta de luz, IPVA, falso advogado e vaga de emprego falsa) e aparecem com a etiqueta "📍 Golpe comum no Pará". Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
 - **Conquistas:** cada golpe reconhecido vale um selo; os selos levam aos níveis Iniciante 🌱, Atento 👀, Protetor 🛡️ e Guardião Digital 🏆. Ao terminar o treino, a pessoa gera um **certificado** (imagem feita no próprio celular, com o nome opcional, que não sai do aparelho) para salvar ou compartilhar.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
+- **Tarja nos prints:** antes de enviar, a pessoa passa o dedo sobre o nome, o CPF, o saldo e a conta e cobre com uma tarja preta. A tarja é gravada na própria imagem: só a foto coberta vai para a IA, e a original não sai do celular. O texto continua sendo mascarado automaticamente no servidor; no print, quem cobre é a própria pessoa (o app não lê o texto da imagem).
 - **Proteção de dados (LGPD):** CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix (inclusive aleatórias e "Pix copia e cola") e nomes de pessoas em situações comuns ("meu nome é...", "Sr./Dona...", "Favorecido:") são mascarados no backend antes de chegar à IA. Nomes soltos, sem essas pistas, não são reconhecidos (ver `backend/privacidade.py`).
 - **Leitura em voz alta:** voz neural em português para quem tem dificuldade de leitura.
 - **Acessibilidade:** alto contraste e ajuste do tamanho da fonte.
@@ -49,6 +50,7 @@ js/simulador.js       simulador de golpes
 js/conquistas.js      selos, níveis e certificado do simulador
 js/contato.js         contato de confiança
 js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
+js/tarja.js           tarja preta para cobrir dados pessoais no print
 js/oficina.js         Modo Oficina (teste antes/depois e questionário SUS)
 js/instalar.js        tela "Como instalar" e QR code em tela cheia
 icons/qr-app.svg      QR code do app (gerado por ferramentas/gerar_qr.py)
@@ -96,7 +98,7 @@ cd tests-frontend && pip install -r requirements.txt && python -m playwright ins
 
 ## Relatório de uso (PET)
 
-O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador e certificados gerados. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
 
 1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
 2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`

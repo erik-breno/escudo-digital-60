@@ -218,3 +218,10 @@ def test_eventos_da_instalacao(client):
     assert _evento(client, "instalacao", "instalado").status_code == 204
     assert _evento(client, "instalacao", "outro").status_code == 400
     assert _total() == {"instalacao:tela": 1, "instalacao:instalado": 1}
+
+
+def test_eventos_da_tarja_no_print(client):
+    assert _evento(client, "print_tarja", "com").status_code == 204
+    assert _evento(client, "print_tarja", "sem").status_code == 204
+    assert _evento(client, "print_tarja", "talvez").status_code == 400
+    assert _total() == {"print_tarja:com": 1, "print_tarja:sem": 1}
