@@ -6,6 +6,8 @@ import pytest
 
 # O main.py exige a chave ao ser importado; nos testes o Gemini é simulado.
 os.environ.setdefault("GEMINI_API_KEY", "chave-de-teste")
+# Nos testes a contagem de uso fica só na memória (não grava arquivo)
+os.environ["STATS_FILE"] = ""
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import main  # noqa: E402
@@ -57,6 +59,8 @@ def sem_safe_browsing(monkeypatch):
 def estado_limpo(monkeypatch):
     # Cada teste começa sem histórico de limite de pedidos e sem cache de áudio
     monkeypatch.setattr(main, "rate_limiter", main.RateLimiter())
+    monkeypatch.setattr(main, "estatisticas", main.estat.Estatisticas(None))
+    monkeypatch.delenv("STATS_TOKEN", raising=False)
     main.AUDIO_CACHE.clear()
     yield
     main.AUDIO_CACHE.clear()

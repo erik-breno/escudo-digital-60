@@ -18,6 +18,8 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 - **Acessibilidade:** alto contraste e ajuste do tamanho da fonte.
 - **Emergência:** telefones oficiais gratuitos para denúncia e ajuda.
 - **PWA:** instalável no celular, com service worker.
+- **"A análise estava certa?":** a pessoa avalia o resultado do Detetive; se disser que errou, recebe uma orientação de segurança.
+- **Contagem anônima de uso:** números para o relatório do PET, sem guardar mensagens nem quem usou.
 
 ## Arquitetura
 
@@ -25,7 +27,8 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 Frontend (GitHub Pages)            Backend (Render)
 index.html + sw.js   ── HTTPS ──▶  FastAPI
                                     ├─ /analisar  → sanitiza dados → Gemini (texto + imagem)
-                                    └─ /falar     → edge-tts (voz neural, streaming)
+                                    ├─ /falar     → edge-tts (voz neural, streaming)
+                                    └─ /evento    → contagem anônima de uso
 ```
 
 ## Tecnologias
@@ -46,10 +49,22 @@ uvicorn main:app --reload
 
 Depois, abra `index.html` com um servidor estático (por exemplo `python -m http.server` na raiz) e aponte a URL do backend para `http://localhost:8000`.
 
+## Relatório de uso (PET)
+
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda e compartilhamentos. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+
+1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
+2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`
+3. Para abrir numa planilha (Excel / Google Planilhas): acrescente `&formato=csv` ao endereço.
+
+Sem a variável `STATS_TOKEN`, o relatório fica desligado (o endereço responde "não encontrado").
+
+> ⚠️ **Plano gratuito do Render:** o arquivo com a contagem é apagado a cada nova publicação (deploy). **Baixe o CSV antes de publicar uma nova versão** e junte as planilhas no fim do período. O caminho do arquivo pode ser trocado pela variável `STATS_FILE` (por exemplo, para um disco persistente do Render).
+
 ## Próximos passos
 
-- [ ] Restringir o CORS ao domínio do GitHub Pages
-- [ ] Testes automatizados da função de sanitização de dados
+- [x] Restringir o CORS ao domínio do GitHub Pages
+- [x] Testes automatizados da função de sanitização de dados
 
 ## Autor
 

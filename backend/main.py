@@ -10,13 +10,14 @@ import logging
 import secrets
 import asyncio
 from collections import OrderedDict, deque
+from contextlib import asynccontextmanager
 import edge_tts
 from starlette.concurrency import run_in_threadpool
 from gtts import gTTS
 from typing import Optional, List
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from google import genai
@@ -24,8 +25,10 @@ from google.genai import types
 
 try:
     import verificacao
+    import estatisticas as estat
 except ModuleNotFoundError:  # servidor iniciado da raiz do projeto (uvicorn backend.main:app)
     from backend import verificacao
+    from backend import estatisticas as estat
 
 load_dotenv()
 
@@ -47,10 +50,31 @@ class _SemQueryNoLog(logging.Filter):
 
 logging.getLogger("uvicorn.access").addFilter(_SemQueryNoLog())
 
+# Contagem anônima de uso (ver estatisticas.py). STATS_FILE vazio = só em memória.
+STATS_FILE = os.getenv("STATS_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "estatisticas.json"))
+estatisticas = estat.Estatisticas(STATS_FILE or None)
+
+
+async def _gravar_estatisticas_periodicamente():
+    # Se o servidor cair de repente, perde no máximo os últimos 30 segundos
+    while True:
+        await asyncio.sleep(estat.INTERVALO_GRAVACAO_S)
+        estatisticas.gravar(forcar=True)  # só escreve se algo mudou
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    tarefa = asyncio.create_task(_gravar_estatisticas_periodicamente())
+    yield
+    tarefa.cancel()
+    estatisticas.gravar(forcar=True)  # não perde a contagem ao desligar o servidor
+
+
 app = FastAPI(
     title="Escudo Digital 60+ API",
     description="Backend multimodal com proteção LGPD e voz neural instantânea para inclusão digital de idosos.",
-    version="2.5.0"
+    version="2.6.0",
+    lifespan=lifespan,
 )
 
 # ---------------------------------------------------------------------------
@@ -81,6 +105,7 @@ RATE_LIMITS = {
     "analisar": [(6, 60), (40, 3600)],   # por IP
     "falar": [(30, 60)],                 # por IP (só quando gera áudio novo)
     "preparar": [(60, 60)],              # por IP
+    "evento": [(60, 60)],                # por IP (contagem anônima de uso)
 }
 GLOBAL_ANALYZE_LIMIT = (60, 60)          # todos os usuários juntos: teto de custo
 
@@ -230,6 +255,49 @@ Responda EXCLUSIVAMENTE em JSON válido seguindo exatamente esta estrutura:
 """
 
 
+def _contar_analise(final: dict, tem_texto: bool, tem_print: bool) -> None:
+    nivel = str(final.get("nivel_risco", "")).strip().lower().replace("é", "e")
+    estatisticas.registrar("analise", nivel)
+    tipo = "texto_e_print" if tem_texto and tem_print else ("print" if tem_print else "texto")
+    estatisticas.registrar("analise_tipo", tipo)
+    if final.get("verificacao_extra"):
+        estatisticas.registrar("analise_elevada")
+
+
+class EventoRequest(BaseModel):
+    evento: str = Field(..., max_length=40)
+    detalhe: Optional[str] = Field(default=None, max_length=20)
+
+
+@app.post("/evento", status_code=204)
+async def registrar_evento(req: EventoRequest, request: Request):
+    """Conta um uso do app. Não recebe nem guarda nada que identifique a pessoa."""
+    if req.evento not in estat.EVENTOS_DO_APP or estat.chave_valida(req.evento, req.detalhe) is None:
+        raise HTTPException(status_code=400, detail="Evento desconhecido.")
+    check_rate_limit(request, "evento")
+    estatisticas.registrar(req.evento, req.detalhe)
+    return Response(status_code=204)
+
+
+@app.get("/estatisticas")
+async def ver_estatisticas(request: Request, formato: str = "json", token: str = ""):
+    """Relatório de uso para a equipe do PET. Exige a senha STATS_TOKEN (configurada no Render)."""
+    esperado = os.getenv("STATS_TOKEN", "")
+    auth = request.headers.get("authorization", "")
+    enviado = auth[7:].strip() if auth.lower().startswith("bearer ") else token
+    if not esperado or not hmac.compare_digest(enviado.encode(), esperado.encode()):
+        # 404 (e não 401): quem não tem a senha nem fica sabendo que a página existe
+        raise HTTPException(status_code=404, detail="Not Found")
+    sem_cache = {"Cache-Control": "no-store"}
+    if formato == "csv":
+        return Response(
+            content="\ufeff" + estatisticas.csv(),  # BOM: acentos certos no Excel
+            media_type="text/csv; charset=utf-8",
+            headers={**sem_cache, "Content-Disposition": 'attachment; filename="escudo-digital-uso.csv"'},
+        )
+    return JSONResponse(content=estatisticas.resumo(), headers=sem_cache)
+
+
 @app.get("/")
 def health_check():
     return {"status": "online", "service": "Escudo Digital 60+ API"}
@@ -324,12 +392,14 @@ async def analisar_mensagem(req: AnalyzeRequest, request: Request):
             last_error = e
             continue
     else:
+        estatisticas.registrar("analise_falhou")
         raise HTTPException(status_code=502, detail=f"Falha ao consultar modelos de IA: {str(last_error)}")
 
     # Segunda opinião do servidor: regras fixas e verificação de links.
     # A IA pode ser enganada pelo texto do golpista; estas regras não.
     sinais = await verificacao.coletar_sinais(clean_text, analise.get("links_encontrados", []))
     final = verificacao.aplicar_regras(analise, sinais)
+    _contar_analise(final, tem_texto=bool(clean_text.strip()), tem_print=has_image)
     return AnalyzeResponse(**{k: v for k, v in final.items() if k in AnalyzeResponse.model_fields})
 
 
