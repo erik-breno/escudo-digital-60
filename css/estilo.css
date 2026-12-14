@@ -359,6 +359,63 @@ body.high-contrast .btn-call {
   color: #000000;
 }
 
+/* Modo Oficina: respostas do teste */
+.btn-golpe {
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+.btn-seguro {
+  background-color: var(--success);
+  color: #ffffff;
+}
+
+body.high-contrast .btn-golpe { background-color: #f87171; color: #000000; }
+body.high-contrast .btn-seguro { background-color: #4ade80; color: #000000; }
+
+.teste-opcoes {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.teste-opcoes .btn {
+  margin-bottom: 0;
+  min-height: 64px;
+  font-size: calc(20px * var(--font-scale));
+}
+
+.oficina-link { margin-top: 8px; }
+
+.sus-pergunta {
+  font-size: calc(22px * var(--font-scale));
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.35;
+}
+
+.sus-opcoes {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.sus-opcoes .btn { margin-bottom: 0; }
+
+.sus-nota {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-weight: 800;
+}
+
 .btn-secondary {
   background-color: transparent;
   border-color: var(--border-color);
@@ -1027,6 +1084,8 @@ mark.signal {
 @media (prefers-color-scheme: dark) {
   body:not(.high-contrast) .step-num,
   body:not(.high-contrast) .btn-call,
+  body:not(.high-contrast) .btn-golpe,
+  body:not(.high-contrast) .btn-seguro,
   body:not(.high-contrast) .risk-badge,
   body:not(.high-contrast) .phone-police .phone-number {
     color: var(--dark-on-color);

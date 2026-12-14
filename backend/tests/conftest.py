@@ -8,6 +8,11 @@ import pytest
 os.environ.setdefault("GEMINI_API_KEY", "chave-de-teste")
 # Nos testes a contagem de uso fica só na memória (não grava arquivo)
 os.environ["STATS_FILE"] = ""
+os.environ["OFICINA_FILE"] = ""
+# Vazias (e não apagadas): o load_dotenv não troca variáveis que já existem,
+# então um backend/.env com a chave real nunca é usado nos testes
+os.environ["SUPABASE_URL"] = ""
+os.environ["SUPABASE_SERVICE_KEY"] = ""
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import main  # noqa: E402
@@ -60,6 +65,7 @@ def estado_limpo(monkeypatch):
     # Cada teste começa sem histórico de limite de pedidos e sem cache de áudio
     monkeypatch.setattr(main, "rate_limiter", main.RateLimiter())
     monkeypatch.setattr(main, "estatisticas", main.estat.Estatisticas(None))
+    monkeypatch.setattr(main, "repo_oficina", main.ofc.OficinaLocal(None, ["TESTE-1"]))
     monkeypatch.delenv("STATS_TOKEN", raising=False)
     main.AUDIO_CACHE.clear()
     yield

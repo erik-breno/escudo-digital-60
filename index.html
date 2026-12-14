@@ -85,6 +85,10 @@
           <span class="action-desc">Caiu em um golpe? Veja o que fazer e ligue rápido</span>
         </span>
       </button>
+
+      <button class="btn btn-secondary btn-compact oficina-link" type="button" onclick="abrirOficina()">
+        👩‍🏫 Participo de uma oficina do PET
+      </button>
     </section>
 
     <!-- TELA 2: SIMULADOR DE GOLPES -->
@@ -364,6 +368,129 @@
       </button>
     </section>
 
+    <!-- TELA 6: MODO OFICINA (código da oficina + número do participante) -->
+    <section id="screen-oficina" class="card hidden">
+      <span class="inst-tag">PET-IEG • Oficina</span>
+      <h2>Oficina do Escudo Digital</h2>
+      <p>Use o <strong>código</strong> e o <strong>número</strong> do cartão que o professor entregou. <strong>Não escreva seu nome.</strong></p>
+
+      <form id="oficina-form" onsubmit="event.preventDefault()">
+        <label for="oficina-codigo" class="field-label">Código da oficina:</label>
+        <input id="oficina-codigo" class="text-input" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="20" placeholder="Ex.: CRAS-NOVA-2027" />
+        <label for="oficina-participante" class="field-label">Seu número:</label>
+        <input id="oficina-participante" class="text-input" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Ex.: 7" />
+        <p class="form-error hidden" id="oficina-erro" role="alert"></p>
+
+        <p class="field-label">Qual teste você vai fazer agora?</p>
+        <button class="btn btn-primary" type="button" id="btn-teste-pre" onclick="entrarOficina('pre')">
+          📝 Teste ANTES da oficina
+        </button>
+        <button class="btn btn-primary" type="button" id="btn-teste-pos" onclick="entrarOficina('pos')">
+          🎓 Teste DEPOIS da oficina
+        </button>
+      </form>
+
+      <p class="input-hint">🔒 As respostas são guardadas só com o número, para a pesquisa do PET-IEG / UFOPA. Ninguém fica sabendo quem respondeu.</p>
+
+      <button class="btn btn-secondary btn-back" onclick="goHome()">
+        ⬅️ Voltar ao Início
+      </button>
+    </section>
+
+    <!-- TELA 7: TESTE DA OFICINA (sem mostrar a resposta certa) -->
+    <section id="screen-teste" class="card hidden">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="teste-progresso">Pergunta 1 de 8</span>
+          <span id="teste-fase">Teste</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="teste-barra"></div>
+        </div>
+      </div>
+
+      <h2>Essa mensagem é golpe?</h2>
+      <p id="teste-detalhe"></p>
+
+      <button class="btn btn-audio" type="button" onclick="falarItemTeste(this)">
+        🔊 Ouvir a mensagem
+      </button>
+
+      <div class="phone-sim" role="region" aria-label="Mensagem recebida">
+        <div class="wa-top">
+          <div class="wa-avatar" id="teste-avatar" aria-hidden="true">?</div>
+          <div>
+            <div id="teste-remetente"></div>
+            <div class="wa-subsender" id="teste-canal"></div>
+          </div>
+        </div>
+        <div class="wa-body">
+          <div class="wa-msg">
+            <span id="teste-mensagem"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="teste-opcoes" role="group" aria-label="Sua resposta">
+        <button class="btn btn-golpe" type="button" onclick="responderTeste('golpe')">🚨 É golpe</button>
+        <button class="btn btn-seguro" type="button" onclick="responderTeste('seguro')">✅ É seguro</button>
+        <button class="btn btn-secondary" type="button" onclick="responderTeste('nao_sei')">🤔 Não sei</button>
+      </div>
+    </section>
+
+    <!-- TELA 8: QUESTIONÁRIO SUS (uma pergunta por vez) -->
+    <section id="screen-sus" class="card hidden">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="sus-progresso">Pergunta 1 de 10</span>
+          <span>Sua opinião</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="sus-barra"></div>
+        </div>
+      </div>
+
+      <h2>O que você acha?</h2>
+      <p class="sus-pergunta" id="sus-pergunta"></p>
+
+      <button class="btn btn-audio" type="button" onclick="falarPerguntaSus(this)">
+        🔊 Ouvir a pergunta
+      </button>
+
+      <div class="sus-opcoes" role="group" aria-labelledby="sus-pergunta">
+        <button class="btn btn-option" type="button" onclick="responderSus(5)"><span class="sus-nota" aria-hidden="true">5</span> Concordo totalmente</button>
+        <button class="btn btn-option" type="button" onclick="responderSus(4)"><span class="sus-nota" aria-hidden="true">4</span> Concordo</button>
+        <button class="btn btn-option" type="button" onclick="responderSus(3)"><span class="sus-nota" aria-hidden="true">3</span> Nem concordo, nem discordo</button>
+        <button class="btn btn-option" type="button" onclick="responderSus(2)"><span class="sus-nota" aria-hidden="true">2</span> Discordo</button>
+        <button class="btn btn-option" type="button" onclick="responderSus(1)"><span class="sus-nota" aria-hidden="true">1</span> Discordo totalmente</button>
+      </div>
+
+      <button class="btn btn-secondary btn-compact hidden" id="btn-sus-voltar" type="button" onclick="voltarSus()">
+        ⬅️ Pergunta anterior
+      </button>
+    </section>
+
+    <!-- TELA 9: FIM DO TESTE / DO QUESTIONÁRIO -->
+    <section id="screen-oficina-fim" class="card hidden">
+      <h2 id="oficina-fim-titulo">Obrigado!</h2>
+      <p id="oficina-fim-texto"></p>
+
+      <div id="oficina-placar" class="score-box hidden">
+        <span class="score-number" id="oficina-placar-numero"></span>
+        <p id="oficina-placar-texto"></p>
+      </div>
+
+      <p class="input-hint hidden" id="oficina-envio" role="status"></p>
+
+      <button class="btn btn-primary hidden" id="btn-ir-sus" type="button" onclick="iniciarSus()">
+        💬 Responder 10 perguntas sobre o app
+      </button>
+
+      <button class="btn btn-secondary" type="button" onclick="goHome()">
+        🏠 Voltar ao Início
+      </button>
+    </section>
+
     <footer>
       Extensão Tecnológica • <strong>PET-IEG / UFOPA</strong> • Santarém - PA
     </footer>
@@ -375,5 +502,6 @@
   <script src="./js/simulador.js"></script>
   <script src="./js/contato.js"></script>
   <script src="./js/detetive.js"></script>
+  <script src="./js/oficina.js"></script>
 </body>
 </html>

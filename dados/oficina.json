@@ -1,0 +1,80 @@
+{
+  "teste": [
+    {
+      "id": "falso-parente",
+      "canal": "WhatsApp",
+      "remetente": "+55 (93) 98877-1234",
+      "detalhe": "Número desconhecido, com a foto do seu neto",
+      "mensagem": "Oi vó, troquei de número, salva esse. Tô com um problema, preciso pagar um boleto hoje e meu app do banco travou. Faz um Pix de R$ 600 pra mim? Amanhã te devolvo.",
+      "golpe": true
+    },
+    {
+      "id": "compra-aprovada",
+      "canal": "SMS",
+      "remetente": "Banco",
+      "detalhe": "Mensagem curta, sem link",
+      "mensagem": "Compra aprovada no cartão final 4821: R$ 45,90 em SUPERMERCADO. Não reconhece? Ligue para o número que está atrás do seu cartão.",
+      "golpe": false
+    },
+    {
+      "id": "inss-bloqueio",
+      "canal": "SMS",
+      "remetente": "+55 (11) 4004-0000",
+      "detalhe": "Número desconhecido",
+      "mensagem": "INSS: seu benefício será BLOQUEADO hoje. Atualize seus dados agora em inss-atualizacao.com para não perder o pagamento.",
+      "golpe": true
+    },
+    {
+      "id": "familia-chegou",
+      "canal": "WhatsApp",
+      "remetente": "Minha filha Ana",
+      "detalhe": "Contato salvo na sua agenda",
+      "mensagem": "Mãe, cheguei bem em Belém. Amanhã eu te ligo pra contar da viagem. Beijo!",
+      "golpe": false
+    },
+    {
+      "id": "encomenda-taxa",
+      "canal": "SMS",
+      "remetente": "+55 (21) 97654-3210",
+      "detalhe": "Número desconhecido",
+      "mensagem": "Correios: sua encomenda está retida por falta de pagamento da taxa de R$ 12,90. Pague hoje em correios-rastreio.net para receber.",
+      "golpe": true
+    },
+    {
+      "id": "vacina-ubs",
+      "canal": "SMS",
+      "remetente": "Saúde",
+      "detalhe": "Mensagem informativa, sem link e sem pedido",
+      "mensagem": "Lembrete: a vacina da gripe já está disponível. Procure a unidade de saúde mais perto de você com seu cartão do SUS.",
+      "golpe": false
+    },
+    {
+      "id": "central-codigo",
+      "canal": "Ligação e SMS",
+      "remetente": "Central de Segurança",
+      "detalhe": "Alguém ligou dizendo ser do banco e mandou este SMS",
+      "mensagem": "Detectamos uma compra suspeita na sua conta. Para cancelar, informe ao atendente o código de 6 números que chegou por SMS.",
+      "golpe": true
+    },
+    {
+      "id": "conta-luz",
+      "canal": "WhatsApp",
+      "remetente": "Atendimento Energia",
+      "detalhe": "Número desconhecido",
+      "mensagem": "Sua energia será cortada HOJE por conta atrasada. Evite o corte pagando agora pelo Pix na chave atendimento.energia@pagamentos.com.",
+      "golpe": true
+    }
+  ],
+  "sus": [
+    "Eu gostaria de usar o Escudo Digital muitas vezes.",
+    "Achei o Escudo Digital mais complicado do que precisava ser.",
+    "Achei o Escudo Digital fácil de usar.",
+    "Eu precisaria da ajuda de outra pessoa para usar o Escudo Digital.",
+    "As partes do Escudo Digital funcionam bem juntas.",
+    "Achei muitas coisas confusas no Escudo Digital.",
+    "Acho que a maioria das pessoas aprenderia a usar o Escudo Digital rapidamente.",
+    "Achei o Escudo Digital difícil de usar.",
+    "Eu me senti seguro(a) usando o Escudo Digital.",
+    "Precisei aprender muitas coisas antes de conseguir usar o Escudo Digital."
+  ]
+}

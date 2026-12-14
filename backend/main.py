@@ -26,9 +26,13 @@ from google.genai import types
 try:
     import verificacao
     import estatisticas as estat
+    import oficina as ofc
+    from supabase_db import ClienteSupabase
 except ModuleNotFoundError:  # servidor iniciado da raiz do projeto (uvicorn backend.main:app)
     from backend import verificacao
     from backend import estatisticas as estat
+    from backend import oficina as ofc
+    from backend.supabase_db import ClienteSupabase
 
 load_dotenv()
 
@@ -50,16 +54,32 @@ class _SemQueryNoLog(logging.Filter):
 
 logging.getLogger("uvicorn.access").addFilter(_SemQueryNoLog())
 
+_PASTA = os.path.dirname(os.path.abspath(__file__))
+
+# Banco de dados permanente (Supabase). Sem as duas variáveis, usa arquivos locais.
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()
+banco = ClienteSupabase(SUPABASE_URL, SUPABASE_SERVICE_KEY) if SUPABASE_URL and SUPABASE_SERVICE_KEY else None
+
 # Contagem anônima de uso (ver estatisticas.py). STATS_FILE vazio = só em memória.
-STATS_FILE = os.getenv("STATS_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "estatisticas.json"))
-estatisticas = estat.Estatisticas(STATS_FILE or None)
+STATS_FILE = os.getenv("STATS_FILE", os.path.join(_PASTA, "estatisticas.json"))
+estatisticas = estat.Estatisticas(STATS_FILE or None, remoto=banco)
+
+# Modo Oficina (ver oficina.py). Material: dados/oficina.json
+material_oficina = ofc.carregar_material(os.getenv("OFICINA_MATERIAL", ofc.CAMINHO_PADRAO))
+OFICINA_FILE = os.getenv("OFICINA_FILE", os.path.join(_PASTA, "oficina-dados.json"))
+repo_oficina = (
+    ofc.OficinaSupabase(banco)
+    if banco
+    else ofc.OficinaLocal(OFICINA_FILE or None, os.getenv("CODIGOS_OFICINA", "").split(","))
+)
 
 
 async def _gravar_estatisticas_periodicamente():
     # Se o servidor cair de repente, perde no máximo os últimos 30 segundos
     while True:
         await asyncio.sleep(estat.INTERVALO_GRAVACAO_S)
-        estatisticas.gravar(forcar=True)  # só escreve se algo mudou
+        await estatisticas.salvar()  # só escreve/envia se algo mudou
 
 
 @asynccontextmanager
@@ -67,7 +87,9 @@ async def lifespan(_app):
     tarefa = asyncio.create_task(_gravar_estatisticas_periodicamente())
     yield
     tarefa.cancel()
-    estatisticas.gravar(forcar=True)  # não perde a contagem ao desligar o servidor
+    await estatisticas.salvar()  # não perde a contagem ao desligar o servidor
+    if banco:
+        await banco.fechar()
 
 
 app = FastAPI(
@@ -106,6 +128,9 @@ RATE_LIMITS = {
     "falar": [(30, 60)],                 # por IP (só quando gera áudio novo)
     "preparar": [(60, 60)],              # por IP
     "evento": [(60, 60)],                # por IP (contagem anônima de uso)
+    # Oficina: a turma toda costuma sair pelo MESMO IP (wi-fi do local)
+    "oficina_entrar": [(30, 60)],        # por IP: dificulta adivinhar códigos
+    "oficina": [(400, 60)],              # por IP: ~20 pessoas respondendo juntas
 }
 GLOBAL_ANALYZE_LIMIT = (60, 60)          # todos os usuários juntos: teto de custo
 
@@ -279,23 +304,148 @@ async def registrar_evento(req: EventoRequest, request: Request):
     return Response(status_code=204)
 
 
-@app.get("/estatisticas")
-async def ver_estatisticas(request: Request, formato: str = "json", token: str = ""):
-    """Relatório de uso para a equipe do PET. Exige a senha STATS_TOKEN (configurada no Render)."""
+def _exigir_senha_da_equipe(request: Request, token: str) -> None:
+    """Relatórios exigem a senha STATS_TOKEN (configurada no Render)."""
     esperado = os.getenv("STATS_TOKEN", "")
     auth = request.headers.get("authorization", "")
     enviado = auth[7:].strip() if auth.lower().startswith("bearer ") else token
     if not esperado or not hmac.compare_digest(enviado.encode(), esperado.encode()):
         # 404 (e não 401): quem não tem a senha nem fica sabendo que a página existe
         raise HTTPException(status_code=404, detail="Not Found")
-    sem_cache = {"Cache-Control": "no-store"}
+
+
+SEM_CACHE = {"Cache-Control": "no-store"}
+
+
+def _csv_para_baixar(conteudo: str, nome: str) -> Response:
+    return Response(
+        content="\ufeff" + conteudo,  # BOM: acentos certos no Excel
+        media_type="text/csv; charset=utf-8",
+        headers={**SEM_CACHE, "Content-Disposition": f'attachment; filename="{nome}"'},
+    )
+
+
+async def _ler_do_banco(coro):
+    try:
+        return await coro
+    except Exception as e:
+        logging.getLogger("escudo").warning("Erro ao ler o banco de dados: %s", e)
+        raise HTTPException(status_code=503, detail="Banco de dados indisponível. Tente de novo em instantes.")
+
+
+@app.get("/estatisticas")
+async def ver_estatisticas(request: Request, formato: str = "json", token: str = ""):
+    """Relatório de uso para a equipe do PET."""
+    _exigir_senha_da_equipe(request, token)
+    por_dia = await _ler_do_banco(estatisticas.dados_por_dia())
     if formato == "csv":
-        return Response(
-            content="\ufeff" + estatisticas.csv(),  # BOM: acentos certos no Excel
-            media_type="text/csv; charset=utf-8",
-            headers={**sem_cache, "Content-Disposition": 'attachment; filename="escudo-digital-uso.csv"'},
-        )
-    return JSONResponse(content=estatisticas.resumo(), headers=sem_cache)
+        return _csv_para_baixar(estatisticas.csv(por_dia), "escudo-digital-uso.csv")
+    return JSONResponse(content=estatisticas.resumo(por_dia), headers=SEM_CACHE)
+
+
+# ---------------------------------------------------------------------------
+# Modo Oficina: teste antes/depois e questionário SUS (ver oficina.py)
+# ---------------------------------------------------------------------------
+class OficinaEntrarRequest(BaseModel):
+    oficina: str = Field(..., max_length=20)
+
+
+class OficinaRespostaRequest(BaseModel):
+    oficina: str = Field(..., max_length=20)
+    participante: int = Field(..., ge=1, le=ofc.PARTICIPANTE_MAX)
+    fase: str = Field(..., max_length=3)
+    item: str = Field(..., max_length=40)
+    resposta: str = Field(..., max_length=10)
+
+
+class OficinaSusRequest(BaseModel):
+    oficina: str = Field(..., max_length=20)
+    participante: int = Field(..., ge=1, le=ofc.PARTICIPANTE_MAX)
+    respostas: List[int] = Field(..., min_length=10, max_length=10)
+
+
+def _material() -> "ofc.Material":
+    if material_oficina is None:
+        raise HTTPException(status_code=503, detail="O Modo Oficina não está disponível neste servidor.")
+    return material_oficina
+
+
+async def _oficina_valida(request: Request, codigo_bruto: str) -> str:
+    codigo = ofc.normalizar_codigo(codigo_bruto)
+    if not ofc.codigo_valido(codigo) or not await _ler_do_banco(repo_oficina.oficina_existe(codigo)):
+        raise HTTPException(status_code=404, detail="Código de oficina não encontrado. Confira com o professor.")
+    return codigo
+
+
+async def _salvar_no_banco(coro) -> None:
+    try:
+        await coro
+    except Exception as e:
+        logging.getLogger("escudo").warning("Erro ao salvar no banco de dados: %s", e)
+        raise HTTPException(status_code=503, detail="Não foi possível salvar agora. O app tenta de novo sozinho.")
+
+
+@app.post("/oficina/entrar")
+async def oficina_entrar(req: OficinaEntrarRequest, request: Request):
+    """Confere o código da oficina antes de começar o teste."""
+    material = _material()
+    check_rate_limit(request, "oficina_entrar")
+    codigo = await _oficina_valida(request, req.oficina)
+    return {"oficina": codigo, "itens": material.total_itens}
+
+
+@app.post("/oficina/resposta", status_code=204)
+async def oficina_resposta(req: OficinaRespostaRequest, request: Request):
+    material = _material()
+    check_rate_limit(request, "oficina")
+    if req.fase not in ofc.FASES or req.resposta not in ofc.RESPOSTAS or req.item not in material.gabarito:
+        raise HTTPException(status_code=400, detail="Resposta inválida.")
+    codigo = await _oficina_valida(request, req.oficina)
+    await _salvar_no_banco(repo_oficina.salvar_resposta({
+        "oficina": codigo,
+        "participante": req.participante,
+        "fase": req.fase,
+        "item": req.item,
+        "resposta": req.resposta,
+        "acertou": material.acertou(req.item, req.resposta),  # calculado aqui, não no celular
+    }))
+    return Response(status_code=204)
+
+
+@app.post("/oficina/sus")
+async def oficina_sus(req: OficinaSusRequest, request: Request):
+    _material()
+    check_rate_limit(request, "oficina")
+    try:
+        pontuacao = ofc.pontuacao_sus(req.respostas)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    codigo = await _oficina_valida(request, req.oficina)
+    await _salvar_no_banco(repo_oficina.salvar_sus({
+        "oficina": codigo,
+        "participante": req.participante,
+        "respostas": req.respostas,
+        "pontuacao": pontuacao,
+    }))
+    return {"pontuacao": pontuacao}
+
+
+@app.get("/oficina/relatorio")
+async def oficina_relatorio(request: Request, token: str = "", oficina: str = "", formato: str = "json"):
+    """Resultados para a pesquisa. formato: json, csv (por participante), respostas ou sus (dados brutos)."""
+    _exigir_senha_da_equipe(request, token)
+    material = _material()
+    filtro = ofc.normalizar_codigo(oficina) or None
+    respostas, sus = await _ler_do_banco(repo_oficina.listar(filtro))
+    sufixo = f"-{filtro}" if filtro else ""
+    if formato == "respostas":
+        return _csv_para_baixar(ofc.csv_respostas(respostas), f"oficina-respostas{sufixo}.csv")
+    if formato == "sus":
+        return _csv_para_baixar(ofc.csv_sus(sus), f"oficina-sus{sufixo}.csv")
+    relatorio = ofc.montar_relatorio(respostas, sus, material)
+    if formato == "csv":
+        return _csv_para_baixar(ofc.csv_participantes(relatorio), f"oficina-participantes{sufixo}.csv")
+    return JSONResponse(content=relatorio, headers=SEM_CACHE)
 
 
 @app.get("/")

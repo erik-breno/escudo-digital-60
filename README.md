@@ -20,6 +20,7 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 - **PWA:** instalável no celular, com service worker.
 - **"A análise estava certa?":** a pessoa avalia o resultado do Detetive; se disser que errou, recebe uma orientação de segurança.
 - **Contagem anônima de uso:** números para o relatório do PET, sem guardar mensagens nem quem usou.
+- **Modo Oficina:** teste antes e depois da oficina (sem nome, só um número) e questionário SUS, com relatório para a pesquisa.
 
 ## Arquitetura
 
@@ -28,7 +29,11 @@ Frontend (GitHub Pages)            Backend (Render)
 index.html + sw.js   ── HTTPS ──▶  FastAPI
                                     ├─ /analisar  → sanitiza dados → Gemini (texto + imagem)
                                     ├─ /falar     → edge-tts (voz neural, streaming)
-                                    └─ /evento    → contagem anônima de uso
+                                    ├─ /evento    → contagem anônima de uso
+                                    └─ /oficina/* → teste antes/depois e SUS
+                                          │
+                                          ▼
+                                    Supabase (PostgreSQL): contagem de uso e dados das oficinas
 ```
 
 ### Arquivos do app
@@ -42,7 +47,9 @@ js/navegacao.js       troca de telas e início do app
 js/simulador.js       simulador de golpes
 js/contato.js         contato de confiança
 js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
+js/oficina.js         Modo Oficina (teste antes/depois e questionário SUS)
 dados/cenarios.json   cenários do simulador: veja dados/LEIA-ME.md para editar
+dados/oficina.json    perguntas do teste da oficina e do questionário SUS
 sw.js                 funcionamento sem internet (PWA)
 ```
 
@@ -92,7 +99,56 @@ O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: abertu
 
 Sem a variável `STATS_TOKEN`, o relatório fica desligado (o endereço responde "não encontrado").
 
-> ⚠️ **Plano gratuito do Render:** o arquivo com a contagem é apagado a cada nova publicação (deploy). **Baixe o CSV antes de publicar uma nova versão** e junte as planilhas no fim do período. O caminho do arquivo pode ser trocado pela variável `STATS_FILE` (por exemplo, para um disco persistente do Render).
+> ⚠️ **Sem o Supabase**, a contagem fica num arquivo que o Render gratuito apaga a cada nova publicação. **Com o Supabase configurado (abaixo), os números ficam guardados de forma permanente.**
+
+## Banco de dados (Supabase)
+
+A contagem de uso e os dados das oficinas ficam num banco PostgreSQL gratuito do [Supabase](https://supabase.com).
+
+1. Crie uma conta e um projeto no Supabase (região **South America (São Paulo)**).
+2. No painel do projeto, abra **SQL Editor**, cole todo o arquivo [`backend/supabase/schema.sql`](backend/supabase/schema.sql) e clique em **Run**.
+3. Em **Project Settings → API Keys**, copie a **chave secreta** (*secret key* `sb_secret_...` ou, nas contas antigas, a *service_role*).
+4. No Render, em **Environment**, crie:
+   - `SUPABASE_URL`: o endereço do projeto, por exemplo `https://abcdefgh.supabase.co`
+   - `SUPABASE_SERVICE_KEY`: a chave secreta do passo 3
+
+> 🔒 A chave secreta dá acesso total ao banco. Ela fica **só no Render**: nunca no `index.html`, no GitHub ou em mensagens. As tabelas têm RLS ligada e nenhuma regra pública, então a chave pública do Supabase não lê nada.
+
+Sem essas duas variáveis, o servidor continua funcionando com arquivos locais (bom para testar no computador).
+
+## Modo Oficina (pesquisa do PET)
+
+Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes × depois)** e **usabilidade (SUS)**.
+
+**Antes da oficina**
+1. Cadastre um código para a oficina no Supabase (**SQL Editor**):
+   ```sql
+   insert into oficinas (codigo, descricao) values ('CRAS-NOVA-2027', 'CRAS Nova República, 12/08/2027');
+   ```
+   Use letras maiúsculas, números e hífen (3 a 20 caracteres). Um código difícil de adivinhar evita respostas de fora. Para encerrar: `update oficinas set ativa = false where codigo = '...';`
+   *(Sem Supabase, os códigos vêm da variável `CODIGOS_OFICINA`, separados por vírgula.)*
+2. Prepare um **cartão para cada participante** com o código e um **número** (1, 2, 3...). **Não anote nomes** junto com os números.
+3. Opcional: um QR code com o endereço `https://erik-breno.github.io/escudo-digital-60/?oficina=CRAS-NOVA-2027` já abre o Modo Oficina com o código preenchido.
+
+**Na oficina**
+1. No início, cada pessoa toca em **"Participo de uma oficina do PET"** → código + número → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**.
+2. Oficina normal com o Simulador, o Detetive e a Emergência.
+3. No fim: mesmo código e número → **Teste DEPOIS da oficina** → o app mostra quantas acertou e compara com o início → **questionário SUS** (10 perguntas, uma por tela, com leitura em voz alta).
+
+Se o wi-fi cair, as respostas ficam guardadas no celular e são enviadas sozinhas quando a internet voltar. Vale a **primeira** resposta de cada pergunta.
+
+**Depois: relatório** (mesma senha `STATS_TOKEN` do relatório de uso)
+
+| Endereço (acrescente `&token=SUA_SENHA`) | Conteúdo |
+|---|---|
+| `/oficina/relatorio?` | resumo: médias antes e depois, ganho médio, média SUS, acerto por pergunta |
+| `/oficina/relatorio?formato=csv` | planilha: uma linha por participante (antes, depois, ganho, SUS) |
+| `/oficina/relatorio?formato=respostas` | dados brutos: cada resposta do teste |
+| `/oficina/relatorio?formato=sus` | dados brutos: as 10 notas do SUS de cada pessoa |
+
+Acrescente `&oficina=CRAS-NOVA-2027` para ver uma oficina só. As médias consideram só quem respondeu o teste **completo**; o ganho, só quem fez **os dois** testes.
+
+> 📚 **Para o relatório e os artigos:** as perguntas do teste e a redação do SUS estão em [`dados/oficina.json`](dados/oficina.json). O SUS foi escrito em linguagem simples para o público 60+; confiram com o orientador e citem a versão em português usada como referência. **Não mudem as perguntas no meio da coleta**: os resultados antes × depois deixam de ser comparáveis.
 
 ## Próximos passos
 

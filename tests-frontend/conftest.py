@@ -24,6 +24,7 @@ expect.set_options(timeout=10_000)
 RAIZ = Path(__file__).resolve().parent.parent
 API = "https://escudo-digital-60.onrender.com"
 CENARIOS = json.loads((RAIZ / "dados" / "cenarios.json").read_text(encoding="utf-8"))
+OFICINA = json.loads((RAIZ / "dados" / "oficina.json").read_text(encoding="utf-8"))
 
 RESPOSTA_ALTO = {
     "nivel_risco": "ALTO",
@@ -51,10 +52,18 @@ class _SemLog(SimpleHTTPRequestHandler):
         pass
 
 
+class _ServidorDeTeste(ThreadingHTTPServer):
+    # O padrão do Python é uma fila de só 5 conexões. Na primeira abertura o
+    # navegador pede ~10 arquivos de uma vez e, no Windows, alguns eram
+    # recusados (o app abria sem o simulador.js, por exemplo).
+    request_queue_size = 128
+    daemon_threads = True
+
+
 @pytest.fixture(scope="session")
 def site():
     handler = functools.partial(_SemLog, directory=str(RAIZ))
-    servidor = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    servidor = _ServidorDeTeste(("127.0.0.1", 0), handler)
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{servidor.server_address[1]}"
     servidor.shutdown()
@@ -87,6 +96,8 @@ class ApiFalsa:
         self.analisar_status = 200
         self.analisar_resposta = dict(RESPOSTA_ALTO)
         self.pedidos = []  # (caminho, corpo em dict ou None)
+        self.codigos_oficina = {"TESTE-1"}
+        self.oficina_status = 200  # troque para 503 para simular o servidor fora do ar
 
     def corpos(self, caminho):
         return [corpo for c, corpo in self.pedidos if c == caminho]
@@ -115,6 +126,17 @@ class ApiFalsa:
             return route.fulfill(status=200, json=self.analisar_resposta, headers=CORS)
         if caminho == "/evento":
             return route.fulfill(status=204, headers=CORS)
+        if caminho.startswith("/oficina/") and self.oficina_status != 200:
+            return route.fulfill(status=self.oficina_status, json={"detail": "fora do ar"}, headers=CORS)
+        if caminho == "/oficina/entrar":
+            codigo = corpo["oficina"].strip().upper()
+            if codigo not in self.codigos_oficina:
+                return route.fulfill(status=404, json={"detail": "não encontrado"}, headers=CORS)
+            return route.fulfill(status=200, json={"oficina": codigo, "itens": len(OFICINA["teste"])}, headers=CORS)
+        if caminho == "/oficina/resposta":
+            return route.fulfill(status=204, headers=CORS)
+        if caminho == "/oficina/sus":
+            return route.fulfill(status=200, json={"pontuacao": 50.0}, headers=CORS)
         if caminho == "/falar/preparar":
             return route.fulfill(status=200, json={"id": "0" * 32}, headers=CORS)
         # Áudio: responde "não encontrado" e o app usa a voz do próprio navegador

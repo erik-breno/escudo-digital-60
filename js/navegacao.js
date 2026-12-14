@@ -26,8 +26,8 @@ function showScreen(screenId, { fromHistory = false } = {}) {
   }
 
   stopAllAudio();
-  ['screen-home', 'screen-sim', 'screen-feedback', 'screen-detective', 'screen-emergency'].forEach(id => {
-    document.getElementById(id).classList.add('hidden');
+  document.querySelectorAll('main > section.card').forEach((section) => {
+    section.classList.add('hidden');
   });
   const screen = document.getElementById(screenId);
   screen.classList.remove('hidden');

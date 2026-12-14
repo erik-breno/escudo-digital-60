@@ -6,9 +6,12 @@ O que é guardado: só contadores por dia, por exemplo
 O que NÃO é guardado: IP, mensagens, prints, horário exato, identificador do
 aparelho ou qualquer coisa que permita saber QUEM usou o app.
 
-Os contadores ficam num arquivo JSON (variável STATS_FILE). Atenção: no plano
-gratuito do Render o disco é apagado a cada nova publicação (deploy) ou
-reinício; baixe o relatório (/estatisticas?formato=csv) antes de publicar.
+Onde ficam os contadores:
+- com o Supabase configurado (SUPABASE_URL e SUPABASE_SERVICE_KEY): na tabela
+  uso_diario do banco, de forma permanente. O servidor junta as contagens e
+  envia a cada 30 segundos;
+- sem o Supabase: num arquivo JSON (variável STATS_FILE). No plano gratuito do
+  Render esse arquivo é apagado a cada nova publicação (deploy).
 """
 
 import csv
@@ -68,9 +71,12 @@ def chave_valida(evento: str, detalhe: Optional[str]) -> Optional[str]:
 
 
 class Estatisticas:
-    def __init__(self, arquivo: Optional[str]):
-        self.arquivo = arquivo
+    def __init__(self, arquivo: Optional[str], remoto=None):
+        """remoto: ClienteSupabase (ou None para usar só o arquivo/memória)."""
+        self.remoto = remoto
+        self.arquivo = None if remoto else arquivo
         self.por_dia: Dict[str, Counter] = {}
+        self.pendentes: Counter = Counter()  # (dia, chave) ainda não enviados ao Supabase
         self._alterado = False
         self._ultima_gravacao = 0.0
         self._carregar()
@@ -97,10 +103,44 @@ class Estatisticas:
         chave = chave_valida(evento, detalhe)
         if chave is None:
             return False
+        if self.remoto:
+            self.pendentes[(self.hoje(), chave)] += 1
+            return True
         self.por_dia.setdefault(self.hoje(), Counter())[chave] += 1
         self._alterado = True
         self.gravar()
         return True
+
+    async def enviar(self) -> None:
+        """Manda ao Supabase as contagens acumuladas (uma chamada para todas)."""
+        if not self.remoto or not self.pendentes:
+            return
+        lote, self.pendentes = self.pendentes, Counter()
+        itens = [{"dia": dia, "chave": chave, "qtd": qtd} for (dia, chave), qtd in sorted(lote.items())]
+        try:
+            await self.remoto.rpc("registrar_uso", {"itens": itens})
+        except Exception as e:
+            # Sem conexão com o banco: guarda de volta e tenta na próxima vez
+            self.pendentes.update(lote)
+            logger.warning("Não foi possível enviar a contagem de uso ao Supabase: %s", e)
+
+    async def salvar(self) -> None:
+        """Chamado a cada 30 s e ao desligar o servidor."""
+        if self.remoto:
+            await self.enviar()
+        else:
+            self.gravar(forcar=True)
+
+    async def dados_por_dia(self) -> Dict[str, Counter]:
+        """Contagens de todos os dias (do banco, se houver, mais o que ainda não foi enviado)."""
+        if not self.remoto:
+            return self.por_dia
+        por_dia: Dict[str, Counter] = {}
+        for linha in await self.remoto.selecionar("uso_diario", ordem="dia"):
+            por_dia.setdefault(str(linha["dia"]), Counter())[linha["chave"]] += int(linha["total"])
+        for (dia, chave), qtd in self.pendentes.items():
+            por_dia.setdefault(dia, Counter())[chave] += qtd
+        return por_dia
 
     def gravar(self, forcar: bool = False) -> None:
         """Grava no máximo a cada 30 s (ou já, se forcar=True)."""
@@ -124,25 +164,27 @@ class Estatisticas:
         except Exception as e:
             logger.warning("Não foi possível gravar as estatísticas: %s", e)
 
-    def resumo(self) -> dict:
+    def resumo(self, por_dia: Optional[Dict[str, Counter]] = None) -> dict:
+        por_dia = self.por_dia if por_dia is None else por_dia
         total: Counter = Counter()
-        for contagens in self.por_dia.values():
+        for contagens in por_dia.values():
             total.update(contagens)
-        dias = sorted(self.por_dia)
+        dias = sorted(por_dia)
         return {
             "desde": dias[0] if dias else None,
             "ate": dias[-1] if dias else None,
             "total": dict(sorted(total.items())),
-            "por_dia": {dia: dict(sorted(self.por_dia[dia].items())) for dia in dias},
+            "por_dia": {dia: dict(sorted(por_dia[dia].items())) for dia in dias},
         }
 
-    def csv(self) -> str:
+    def csv(self, por_dia: Optional[Dict[str, Counter]] = None) -> str:
         """Tabela para planilha: uma linha por dia, uma coluna por contador."""
-        dias = sorted(self.por_dia)
-        colunas = sorted({k for c in self.por_dia.values() for k in c})
+        por_dia = self.por_dia if por_dia is None else por_dia
+        dias = sorted(por_dia)
+        colunas = sorted({k for c in por_dia.values() for k in c})
         saida = io.StringIO()
         w = csv.writer(saida, delimiter=";")  # ";" abre certo no Excel em português
         w.writerow(["dia"] + colunas)
         for dia in dias:
-            w.writerow([dia] + [self.por_dia[dia].get(c, 0) for c in colunas])
+            w.writerow([dia] + [por_dia[dia].get(c, 0) for c in colunas])
         return saida.getvalue()
