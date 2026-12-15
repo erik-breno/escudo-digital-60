@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Painel do PET · Escudo Digital 60+</title>
+  <link rel="stylesheet" href="./painel.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>📊 Painel do PET</h1>
+    <p class="sub">Escudo Digital 60+ · uso do app e resultados das oficinas</p>
+  </header>
+
+  <main>
+    <!-- Entrada: a senha é a STATS_TOKEN configurada no Render -->
+    <form id="entrar" class="cartao entrar" autocomplete="on">
+      <h2>Entrar</h2>
+      <p>Página só da equipe. Use a senha do relatório (a <code>STATS_TOKEN</code> configurada no Render).</p>
+      <label for="senha">Senha da equipe</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      <label class="check"><input id="lembrar" type="checkbox"> Lembrar até fechar esta aba</label>
+      <button class="botao principal" type="submit">Entrar</button>
+      <p id="erro" class="erro" role="alert"></p>
+    </form>
+
+    <div id="painel" hidden>
+      <div class="barra">
+        <span id="atualizado" class="suave"></span>
+        <span class="barra-botoes">
+          <button id="btn-atualizar" class="botao" type="button">🔄 Atualizar</button>
+          <button id="btn-sair" class="botao" type="button">Sair</button>
+        </span>
+      </div>
+
+      <section aria-labelledby="titulo-uso">
+        <h2 id="titulo-uso">Uso do app</h2>
+        <p id="uso-periodo" class="suave"></p>
+        <div id="uso-numeros" class="numeros"></div>
+        <figure class="cartao grafico" id="fig-uso-dia"></figure>
+        <figure class="cartao grafico" id="fig-niveis"></figure>
+        <p class="baixar"><button class="botao" type="button" data-csv="/estatisticas?formato=csv" data-nome="escudo-digital-uso">⬇️ Planilha do uso por dia (CSV)</button></p>
+      </section>
+
+      <section aria-labelledby="titulo-oficinas">
+        <h2 id="titulo-oficinas">Oficinas: teste antes × depois e SUS</h2>
+        <form id="filtro" class="filtro">
+          <label for="filtro-oficina">Código da oficina</label>
+          <input id="filtro-oficina" type="text" placeholder="vazio = todas" maxlength="20" autocomplete="off">
+          <button class="botao" type="submit">Filtrar</button>
+        </form>
+        <p id="oficina-aviso" class="aviso" hidden></p>
+        <div id="oficina-conteudo">
+          <div id="oficina-numeros" class="numeros"></div>
+          <figure class="cartao grafico" id="fig-perguntas"></figure>
+          <figure class="cartao grafico" id="fig-participantes"></figure>
+          <figure class="cartao grafico" id="fig-sus"></figure>
+          <p class="baixar">
+            <button class="botao" type="button" data-csv="/oficina/relatorio?formato=csv" data-nome="oficina-participantes" data-filtro>⬇️ Participantes (CSV)</button>
+            <button class="botao" type="button" data-csv="/oficina/relatorio?formato=respostas" data-nome="oficina-respostas" data-filtro>⬇️ Respostas do teste (CSV)</button>
+            <button class="botao" type="button" data-csv="/oficina/relatorio?formato=sus" data-nome="oficina-sus" data-filtro>⬇️ Notas do SUS (CSV)</button>
+          </p>
+        </div>
+      </section>
+
+      <p class="nota suave">Os números não identificam ninguém: o app conta só eventos (ex.: "análise com risco alto") e as oficinas
+        usam o número do cartão, sem nome. As imagens saem com fundo branco, prontas para o relatório e os slides.</p>
+    </div>
+  </main>
+
+  <div id="dica" class="dica" role="tooltip" hidden></div>
+  <script src="./painel.js"></script>
+</body>
+</html>

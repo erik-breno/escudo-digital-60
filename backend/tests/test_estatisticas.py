@@ -260,3 +260,24 @@ def test_eventos_do_aviso_de_versao_nova(client):
     assert _evento(client, "versao_nova", "atualizou").status_code == 204
     assert _evento(client, "versao_nova", "v28").status_code == 400
     assert _total() == {"versao_nova:aviso": 1, "versao_nova:atualizou": 1}
+
+
+def test_cors_permite_o_painel_mandar_a_senha_no_cabecalho(client):
+    for caminho in ("/estatisticas", "/oficina/relatorio"):
+        r = client.options(caminho, headers={
+            "Origin": APP_ORIGIN,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        })
+        assert r.status_code == 200
+        assert r.headers["access-control-allow-origin"] == APP_ORIGIN
+        assert "authorization" in r.headers["access-control-allow-headers"].lower()
+
+
+def test_cors_nao_libera_a_senha_para_outros_sites(client):
+    r = client.options("/estatisticas", headers={
+        "Origin": "https://site-de-golpe.example",
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization",
+    })
+    assert r.headers.get("access-control-allow-origin") != "https://site-de-golpe.example"

@@ -5,6 +5,7 @@ on:
     paths:
       - "index.html"
       - "mediador.html"
+      - "painel/**"
       - "sw.js"
       - "manifest.json"
       - "css/**"
@@ -18,6 +19,7 @@ on:
     paths:
       - "index.html"
       - "mediador.html"
+      - "painel/**"
       - "sw.js"
       - "manifest.json"
       - "css/**"

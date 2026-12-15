@@ -22,10 +22,32 @@ Sem essas duas variáveis, o servidor continua funcionando com arquivos locais (
 O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, aberturas do golpe da semana, conferências feitas sem internet, avisos de versão nova, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
 
 1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
-2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`
+2. Para ver os números em gráficos, abra o **[painel do PET](https://erik-breno.github.io/escudo-digital-60/painel/)** (veja abaixo). Ou os números puros: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`
 3. Para abrir numa planilha (Excel / Google Planilhas): acrescente `&formato=csv` ao endereço.
 
 Sem a variável `STATS_TOKEN`, o relatório fica desligado (o endereço responde "não encontrado").
+
+### Painel do PET (gráficos para relatórios e slides)
+
+Endereço: **https://erik-breno.github.io/escudo-digital-60/painel/**. A senha é a mesma `STATS_TOKEN`.
+
+| Gráfico | O que mostra |
+|---|---|
+| Uso por dia | quantas vezes o app foi aberto e quantas análises o Detetive fez em cada dia (dias sem uso entram com zero) |
+| Resultado das análises do Detetive | % das análises que deram risco alto, médio e baixo |
+| Acerto por pergunta: antes × depois | % de respostas certas em cada mensagem do teste, nas oficinas |
+| Acerto de cada participante: antes → depois | a nota de cada número de cartão no início e no fim (só quem fez os dois testes), em ordem de ganho |
+| Usabilidade (SUS) | quantas pessoas deram cada faixa de nota, com a média e a referência 68 |
+
+Também mostra a **taxa de cliques em links falsos** antes e depois. Dá para filtrar uma oficina pelo código.
+
+- **🖼️ Baixar imagem (PNG):** cada gráfico sai em alta resolução, com fundo branco, título, legenda, valores e fonte, pronto para colar no relatório ou nos slides (mesmo com o celular ou o computador no modo escuro).
+- **Ver os números em tabela:** os mesmos valores do gráfico, para conferir ou copiar.
+- **Baixar CSV:** as planilhas do uso e das oficinas.
+
+> 🔒 A senha vai só no cabeçalho da conexão segura com o servidor (nunca no endereço da página) e só para `escudo-digital-60.onrender.com`. Ela só fica guardada se você marcar "Lembrar até fechar esta aba". Num computador compartilhado, toque em **Sair** no fim. Senha errada responde como "não encontrado". Se o painel avisar que o banco não está configurado, falta o Supabase (acima).
+>
+> ⚠️ O painel precisa do servidor atualizado (ele passou a aceitar a senha no cabeçalho `Authorization`). Depois de enviar ao GitHub, confira se o Render publicou a versão nova (*Manual Deploy → Deploy latest commit*, se o deploy automático estiver desligado).
 
 > ⚠️ **Sem o Supabase**, a contagem fica num arquivo que o Render gratuito apaga a cada nova publicação. **Com o Supabase configurado (abaixo), os números ficam guardados de forma permanente.**
 

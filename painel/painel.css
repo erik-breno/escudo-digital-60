@@ -1,0 +1,115 @@
+/* Painel do PET — cores e marcas seguem a paleta validada (azul = antes /
+   série única, laranja = depois), com modo escuro próprio. */
+:root {
+  color-scheme: light;
+  --pagina: #f9f9f9;
+  --superficie: #ffffff;
+  --texto: #191919;
+  --texto-2: #595959;
+  --grade: #e7e7e7;
+  --eixo: #c2c2c2;
+  --borda: rgba(11, 11, 11, 0.12);
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --ligacao: #b5b5b5;
+  --referencia: #595959;
+  --erro: #b91c1c;
+  --aviso-fundo: #fef3c7;
+  --aviso-borda: #b45309;
+  --botao: #0b3b66;
+  --foco: #0b3b66;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --pagina: #0b0b0b;
+    --superficie: #191919;
+    --texto: #efefef;
+    --texto-2: #9c9c9c;
+    --grade: #303030;
+    --eixo: #474747;
+    --borda: rgba(255, 255, 255, 0.12);
+    --serie-1: #338ced;
+    --serie-2: #e76624;
+    --ligacao: #5c5c5c;
+    --referencia: #9c9c9c;
+    --erro: #f87171;
+    --aviso-fundo: #3a2606;
+    --aviso-borda: #f59e0b;
+    --botao: #7cc4fa;
+    --foco: #7cc4fa;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--pagina);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main, .topo { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+.topo { padding-top: 20px; }
+h1 { margin: 0; font-size: 1.7rem; }
+h2 { font-size: 1.3rem; margin: 28px 0 6px; }
+.sub, .suave { color: var(--texto-2); margin-top: 2px; }
+code { font-size: 0.95em; }
+
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.entrar { max-width: 420px; }
+.entrar h2 { margin-top: 0; }
+label { display: block; font-weight: 600; margin-top: 10px; }
+label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+input[type="password"], input[type="text"] {
+  font: inherit; padding: 8px 10px; border-radius: 8px; width: 100%;
+  border: 1px solid var(--eixo); background: var(--superficie); color: var(--texto);
+}
+.botao {
+  font: inherit; cursor: pointer; padding: 7px 14px; border-radius: 8px;
+  border: 1px solid var(--botao); background: transparent; color: var(--botao); font-weight: 600;
+}
+.botao.principal { background: var(--botao); color: var(--superficie); margin-top: 14px; }
+.botao:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.erro { color: var(--erro); font-weight: 600; min-height: 1.5em; margin-bottom: 0; }
+
+.barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; }
+.barra-botoes { display: flex; gap: 8px; }
+.filtro { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; }
+.filtro label { margin: 0; width: 100%; }
+.filtro input { max-width: 260px; }
+.aviso { background: var(--aviso-fundo); border-left: 5px solid var(--aviso-borda); padding: 10px 14px; border-radius: 0 8px 8px 0; }
+.baixar { display: flex; flex-wrap: wrap; gap: 8px; }
+.nota { font-size: 0.9rem; margin: 28px 0 40px; }
+
+/* Números de destaque */
+.numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.numero { background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px; }
+.numero-valor { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+.numero-rotulo { font-weight: 600; }
+.numero-detalhe { color: var(--texto-2); font-size: 0.88rem; }
+
+/* Gráficos */
+.grafico { margin-left: 0; margin-right: 0; }
+.grafico svg { width: 100%; height: auto; display: block; }
+.grafico-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.grafico details { margin-top: 8px; }
+.grafico summary { cursor: pointer; color: var(--botao); font-weight: 600; }
+.vazio { color: var(--texto-2); font-style: italic; }
+table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--grade); padding: 4px 10px; text-align: left; }
+td.n { text-align: right; }
+
+.dica {
+  position: fixed; z-index: 10; pointer-events: none; max-width: 300px;
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borda);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); border-radius: 8px; padding: 6px 10px; font-size: 0.9rem;
+}
+.dica strong { display: block; }
