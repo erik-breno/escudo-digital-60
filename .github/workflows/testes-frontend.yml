@@ -24,6 +24,7 @@ on:
       - "icons/**"
       - "tests-frontend/**"
       - "ferramentas/**"
+      - ".github/workflows/testes-frontend.yml"
   workflow_dispatch:
 
 jobs:

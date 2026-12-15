@@ -1,0 +1,62 @@
+# Dependabot: abre pedidos de atualização (pull requests) das bibliotecas.
+# Os testes automáticos rodam em cada pedido. Testes verdes: pode juntar
+# ("Merge"). Testes vermelhos: não junte; a atualização quebrou algo.
+#
+# As atualizações pequenas (minor e patch) vêm juntas num pedido só por pasta;
+# as grandes (major), que podem mudar o funcionamento, vêm uma por pedido.
+# Correções de segurança chegam assim que saem (independem do horário abaixo),
+# desde que os "Dependabot alerts" e "security updates" estejam ligados em
+# Settings → Code security do repositório.
+
+version: 2
+updates:
+  # Servidor (FastAPI no Render): ao juntar, o Render publica a versão nova
+  - package-ecosystem: pip
+    directory: "/backend"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Belem
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps(backend)"
+    groups:
+      backend-pequenas:
+        update-types: ["minor", "patch"]
+
+  # Testes da página (Playwright, axe-core): não vão para o site
+  - package-ecosystem: pip
+    directory: "/tests-frontend"
+    schedule:
+      interval: monthly
+      timezone: America/Belem
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(testes)"
+    groups:
+      testes-pequenas:
+        update-types: ["minor", "patch"]
+
+  # Ferramentas da equipe (gerador do QR code)
+  - package-ecosystem: pip
+    directory: "/ferramentas"
+    schedule:
+      interval: monthly
+      timezone: America/Belem
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "deps(ferramentas)"
+
+  # Ações usadas nos testes automáticos do GitHub (checkout, setup-python...)
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+      timezone: America/Belem
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      acoes:
+        patterns: ["*"]

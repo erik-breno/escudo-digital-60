@@ -107,6 +107,28 @@ cd backend && pip install -r requirements-dev.txt && python -m pytest
 cd tests-frontend && pip install -r requirements.txt && python -m playwright install chromium && python -m pytest
 ```
 
+## Atualizações automáticas (Dependabot)
+
+O [Dependabot](https://docs.github.com/pt/code-security/dependabot) do GitHub confere se as bibliotecas usadas pelo projeto têm versões novas e abre **pedidos de atualização** (aba *Pull requests*), configurados em `.github/dependabot.yml`:
+
+| O quê | Quando |
+|---|---|
+| Servidor (`backend/requirements.txt`) | toda segunda-feira |
+| Testes da página (`tests-frontend/requirements.txt`) e ferramentas (`ferramentas/requirements.txt`) | uma vez por mês |
+| Ações do GitHub usadas nos testes (`.github/workflows`) | uma vez por mês |
+
+As atualizações pequenas vêm juntas num pedido só; as grandes, que podem mudar o funcionamento, vêm uma por pedido. **Correções de segurança chegam na hora**, fora desse calendário.
+
+**O que fazer com um pedido do Dependabot:**
+
+1. Espere os testes automáticos terminarem (aparecem no próprio pedido).
+2. **Tudo verde ✅:** toque em *Merge pull request*. Se for do servidor, o Render publica a versão nova (sozinho, se o *Auto-Deploy* estiver ligado; senão, em *Manual Deploy*). Depois, abra o app e faça uma análise no Detetive para conferir.
+3. **Algo vermelho ❌:** não junte. A atualização quebrou alguma coisa; peça ajuda a quem cuida do código ou feche o pedido (o Dependabot oferece de novo na próxima versão).
+
+Os testes do servidor também rodam o `pip-audit`, que falha se alguma biblioteca tiver uma falha de segurança conhecida.
+
+> Para receber as correções de segurança, quem administra o repositório precisa ligar uma vez, em *Settings → Code security*: **Dependabot alerts** e **Dependabot security updates**.
+
 ## Relatório de uso (PET)
 
 O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, aberturas do golpe da semana, conferências feitas sem internet, avisos de versão nova, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.

@@ -6,10 +6,14 @@ on:
       - "backend/**"
       - "dados/**"
       - ".github/workflows/testes-backend.yml"
+      - ".github/dependabot.yml"
   pull_request:
     paths:
       - "backend/**"
       - "dados/**"
+      # pedidos do Dependabot que atualizam as ações também passam pelos testes
+      - ".github/workflows/testes-backend.yml"
+      - ".github/dependabot.yml"
 
 jobs:
   testes:
@@ -25,4 +29,6 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
+      # Biblioteca com falha de segurança conhecida faz o teste falhar
+      - run: pip install pip-audit && pip-audit -r requirements.txt
       - run: python -m pytest -q
