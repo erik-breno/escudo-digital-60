@@ -12,6 +12,7 @@ Rodar no computador (na pasta tests-frontend):
 import functools
 import json
 import threading
+from datetime import date, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -98,6 +99,14 @@ class ApiFalsa:
         self.pedidos = []  # (caminho, corpo em dict ou None)
         self.codigos_oficina = {"TESTE-1"}
         self.oficina_status = 200  # troque para 503 para simular o servidor fora do ar
+        # Aviso "Golpe da semana": nenhum por padrão, para os testes não dependerem
+        # da data de hoje (use golpe_de_teste() para ligar)
+        self.golpe_da_semana = None
+
+    def atender_golpe(self, route):
+        if self.golpe_da_semana is None:
+            return route.fulfill(status=404, body="")
+        return route.fulfill(status=200, json=self.golpe_da_semana)
 
     def corpos(self, caminho):
         return [corpo for c, corpo in self.pedidos if c == caminho]
@@ -151,6 +160,23 @@ document.addEventListener('click', (e) => {
 """
 
 
+def golpe_de_teste(**mudancas):
+    """Golpe da semana no ar hoje (publicado ontem, vale por mais 7 dias)."""
+    hoje = date.today()
+    golpe = {
+        "id": "teste-encomenda",
+        "titulo": "Falsa entrega de encomenda",
+        "resumo": "Chegam mensagens dizendo que a sua encomenda está parada e pedindo uma taxa.",
+        "sinais": ["Taxa pequena e com pressa.", "Link que não é dos Correios."],
+        "oQueFazer": "Não toque no link. Confira no aplicativo da loja.",
+        "cenario": "encomenda-taxa",
+        "publicadoEm": (hoje - timedelta(days=1)).isoformat(),
+        "validoAte": (hoje + timedelta(days=7)).isoformat(),
+    }
+    golpe.update(mudancas)
+    return golpe
+
+
 @pytest.fixture
 def api():
     return ApiFalsa()
@@ -161,6 +187,7 @@ def preparar_pagina(page, api):
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
     page.route(f"{API}/**", api.atender)
+    page.route("**/dados/golpe-da-semana.json", api.atender_golpe)
     page.route("https://fonts.googleapis.com/**", lambda r: r.abort())
     page.route("https://fonts.gstatic.com/**", lambda r: r.abort())
     page.add_init_script(SEM_DISCADOR)

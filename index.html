@@ -59,11 +59,36 @@
         🔊 Ouvir explicação desta tela
       </button>
 
+      <!-- Golpe da semana: vem de dados/golpe-da-semana.json (a equipe atualiza) -->
+      <section id="golpe-semana" class="golpe-semana hidden" aria-labelledby="golpe-semana-titulo">
+        <p class="golpe-semana-rotulo">📢 Golpe da semana</p>
+        <h2 id="golpe-semana-titulo" class="golpe-semana-titulo"></h2>
+        <button class="btn btn-secondary btn-compact" id="btn-golpe-semana" type="button"
+          aria-expanded="false" aria-controls="golpe-semana-detalhes" onclick="abrirGolpeDaSemana()">
+          👀 Ver como é o golpe
+        </button>
+        <div id="golpe-semana-detalhes" class="hidden">
+          <p id="golpe-semana-resumo"></p>
+          <p class="text-strong"><strong>Sinais de alerta:</strong></p>
+          <ul class="checklist" id="golpe-semana-sinais"></ul>
+          <p><strong>O que fazer:</strong> <span id="golpe-semana-fazer"></span></p>
+          <button class="btn btn-audio" type="button" onclick="falarGolpeDaSemana(this)">
+            🔊 Ouvir em voz alta
+          </button>
+          <button class="btn btn-primary hidden" id="btn-golpe-semana-treinar" type="button" onclick="treinarGolpeDaSemana()">
+            🎯 Treinar com um exemplo
+          </button>
+          <button class="btn btn-secondary" type="button" onclick="dispensarGolpeDaSemana()">
+            ✅ Já entendi
+          </button>
+        </div>
+      </section>
+
       <button class="action-card action-card-primary" onclick="resumeSimulator()">
         <span class="action-emoji">🛡️</span>
         <span>
           <span class="action-title">1. Simulador de Golpes</span>
-          <span class="action-desc" id="sim-home-desc">Pratique com 14 exemplos reais do WhatsApp e SMS</span>
+          <span class="action-desc" id="sim-home-desc">Pratique com 16 exemplos reais do WhatsApp, SMS e ligações</span>
         </span>
       </button>
       <button class="btn btn-secondary btn-compact restart-sim hidden" id="btn-restart-sim" onclick="startSimulator(0)">
@@ -105,7 +130,7 @@
     <section id="screen-sim" class="card hidden">
       <div class="progress-wrap">
         <div class="progress-label">
-          <span id="sim-progress">Cenário 1 de 14</span>
+          <span id="sim-progress">Cenário 1 de 16</span>
           <span id="sim-modo">Treino Prático</span>
         </div>
         <div class="progress-track">
@@ -117,11 +142,11 @@
       <h2 id="sim-title">Título do Cenário</h2>
       <p id="sim-context">Contexto da situação.</p>
 
-      <button class="btn btn-audio" onclick="speakCurrentScenario(this)">
+      <button class="btn btn-audio" id="sim-audio-btn" onclick="speakCurrentScenario(this)">
         🔊 Ouvir esta mensagem em voz alta
       </button>
 
-      <div class="phone-sim" role="region" aria-label="Simulação de mensagem no celular">
+      <div class="phone-sim" id="sim-phone" role="region" aria-label="Simulação de mensagem no celular">
         <div class="wa-top">
           <div class="wa-avatar" id="sim-avatar">?</div>
           <div>
@@ -130,9 +155,17 @@
           </div>
         </div>
         <div class="wa-body">
+          <!-- Só nos cenários de ligação: tela de chamada e transcrição da fala -->
+          <div class="ligacao hidden" id="sim-ligacao">
+            <p class="ligacao-status"><span aria-hidden="true">📳</span> Ligação recebida</p>
+            <button class="btn btn-atender" id="btn-atender" type="button" onclick="atenderLigacao(this)">
+              📞 Atender e ouvir a ligação
+            </button>
+            <p class="ligacao-transcricao">📝 O que a pessoa diz na ligação:</p>
+          </div>
           <div class="wa-msg">
             <span id="sim-message">Texto da mensagem simulada...</span>
-            <span class="wa-time">10:42 ✓✓</span>
+            <span class="wa-time" id="sim-hora">10:42 ✓✓</span>
           </div>
         </div>
       </div>
@@ -685,6 +718,7 @@
   <script src="./js/voz.js"></script>
   <script src="./js/navegacao.js"></script>
   <script src="./js/simulador.js"></script>
+  <script src="./js/golpe-semana.js"></script>
   <script src="./js/conquistas.js"></script>
   <script src="./js/contato.js"></script>
   <script src="./js/detetive.js"></script>

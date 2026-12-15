@@ -14,7 +14,8 @@ ARQUIVO = Path(__file__).resolve().parents[2] / "dados" / "cenarios.json"
 
 CAMPOS_CENARIO = {"id", "title", "context", "avatar", "sender", "subsender", "message", "options", "highlights",
                   "tips", "selo"}
-CAMPOS_OPCIONAIS = {"linkDica", "regiao"}
+CAMPOS_OPCIONAIS = {"linkDica", "regiao", "ligacao"}
+VOZES = {"padrao", "masculina"}  # as mesmas do /falar/preparar
 URL_RE = re.compile(r"https?://\S+")
 CAMPOS_OPCAO = {"text", "isSafe", "resultTitle", "resultSummary"}
 
@@ -54,6 +55,13 @@ def test_cenario_completo(n):
             f"{nome}: 'regiao' é o nome curto do lugar, ex.: \"Pará\""
         )
 
+    # Cenário de ligação: a "message" é o que a pessoa fala (lido em voz alta)
+    if "ligacao" in sc:
+        lig = sc["ligacao"]
+        assert isinstance(lig, dict) and set(lig) <= {"voz"}, f"{nome}: 'ligacao' é algo como {{\"voz\": \"masculina\"}}"
+        assert lig.get("voz", "padrao") in VOZES, f"{nome}: 'voz' da ligação deve ser uma de {sorted(VOZES)}"
+        assert not URL_RE.search(sc["message"]), f"{nome}: ligação não tem link; tire o endereço da fala"
+
     for campo in ("title", "context", "avatar", "sender", "message"):
         assert isinstance(sc[campo], str) and sc[campo].strip(), f"{nome}: '{campo}' está vazio"
 
@@ -84,3 +92,8 @@ def test_ids_e_selos_nao_se_repetem():
     assert len(ids) == len(set(ids)), "há 'id' repetido"
     nomes = [c["selo"]["nome"] for c in cenarios]
     assert len(nomes) == len(set(nomes)), "há selo com nome repetido"
+
+
+def test_vozes_iguais_as_do_servidor():
+    import main
+    assert VOZES == set(main.VOZES)

@@ -14,7 +14,9 @@ import axe_playwright_python
 import pytest
 from playwright.sync_api import expect
 
-from conftest import CENARIOS, OFICINA, preparar_pagina
+from conftest import CENARIOS, OFICINA, golpe_de_teste, preparar_pagina
+
+LIGACAO = next(i for i, c in enumerate(CENARIOS) if "ligacao" in c)
 
 AXE_JS = (Path(axe_playwright_python.__file__).parent / "axe.min.js").read_text(encoding="utf-8")
 REGRAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
@@ -59,6 +61,16 @@ def _fim_do_treino(page):
     page.evaluate(f"startSimulator({len(CENARIOS) - 1})")
     page.locator("#sim-options .btn-option").first.click()
     expect(page.locator("#score-box")).to_be_visible()
+
+
+def _golpe_da_semana_aberto(page):
+    page.get_by_role("button", name="👀 Ver como é o golpe").click()
+    expect(page.locator("#golpe-semana-detalhes")).to_be_visible()
+
+
+def _ligacao(page):
+    page.evaluate(f"startSimulator({LIGACAO})")
+    expect(page.locator("#sim-ligacao")).to_be_visible()
 
 
 def _revisao(page):
@@ -145,7 +157,9 @@ def _oficina_sus(page):
 
 TELAS = {
     "inicio": _inicio,
+    "golpe-da-semana-aberto": _golpe_da_semana_aberto,
     "simulador": _simulador,
+    "simulador-ligacao": _ligacao,
     "resultado-com-selo": _resultado_com_selo,
     "fim-do-treino": _fim_do_treino,
     "revisao-dos-errados": _revisao,
@@ -174,6 +188,7 @@ def test_tela_sem_problemas_de_acessibilidade(browser, site, api, tela, tema):
     )
     page = contexto.new_page()
     try:
+        api.golpe_da_semana = golpe_de_teste()  # o início sempre com o aviso
         erros = preparar_pagina(page, api)
         if tema == "alto-contraste":
             page.add_init_script(

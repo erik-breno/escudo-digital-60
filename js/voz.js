@@ -28,17 +28,25 @@ const pendingPreloads = new Set();
 // por um código. Assim o texto não aparece nos registros (logs) do servidor.
 const speechIdCache = {};
 
-async function prepareSpeech(cleanText) {
-  if (speechIdCache[cleanText]) return speechIdCache[cleanText];
+// Vozes: 'padrao' lê o app; 'masculina' faz o golpista nas ligações do simulador.
+// A chave dos caches junta a voz e o texto (o mesmo texto em outra voz é outro áudio).
+function chaveDaFala(cleanText, voz) {
+  return voz && voz !== 'padrao' ? `${voz}|${cleanText}` : cleanText;
+}
+
+async function prepareSpeech(cleanText, voz = 'padrao') {
+  const chave = chaveDaFala(cleanText, voz);
+  if (speechIdCache[chave]) return speechIdCache[chave];
+  const corpo = voz && voz !== 'padrao' ? { text: cleanText, voz } : { text: cleanText };
   const res = await fetch(`${API_BASE}/falar/preparar`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: cleanText }),
+    body: JSON.stringify(corpo),
   });
   if (!res.ok) throw new Error(`Erro ${res.status} ao preparar a voz`);
   const { id } = await res.json();
   if (!/^[0-9a-f]{32}$/.test(String(id))) throw new Error('Código de áudio inválido');
-  speechIdCache[cleanText] = id;
+  speechIdCache[chave] = id;
   return id;
 }
 
@@ -46,24 +54,25 @@ function speechAudioUrl(id) {
   return `${API_BASE}/falar/${id}`;
 }
 
-async function preloadSpeech(text) {
+async function preloadSpeech(text, { voz = 'padrao' } = {}) {
   const cleanText = formatSpeechText(text);
-  if (audioBlobCache[cleanText] || pendingPreloads.has(cleanText) || !navigator.onLine) return;
-  pendingPreloads.add(cleanText);
+  const chave = chaveDaFala(cleanText, voz);
+  if (audioBlobCache[chave] || pendingPreloads.has(chave) || !navigator.onLine) return;
+  pendingPreloads.add(chave);
 
   try {
-    const id = await prepareSpeech(cleanText);
+    const id = await prepareSpeech(cleanText, voz);
     const res = await fetch(speechAudioUrl(id));
     if (!res.ok) {
-      delete speechIdCache[cleanText]; // ex.: servidor reiniciou; prepara de novo na próxima vez
+      delete speechIdCache[chave]; // ex.: servidor reiniciou; prepara de novo na próxima vez
       return;
     }
     const blob = await res.blob();
-    audioBlobCache[cleanText] = URL.createObjectURL(blob);
+    audioBlobCache[chave] = URL.createObjectURL(blob);
   } catch (_) {
     // Silencioso: tenta novamente no clique se necessário
   } finally {
-    pendingPreloads.delete(cleanText);
+    pendingPreloads.delete(chave);
   }
 }
 
@@ -132,12 +141,13 @@ function toggleVoiceRate() {
   saveState({ voiceLevel: currentVoiceLevel });
 }
 
-function fallbackBrowserSpeech(cleanText) {
+function fallbackBrowserSpeech(cleanText, voz = 'padrao') {
   resetAudioBtn();
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(cleanText);
   utterance.lang = 'pt-BR';
+  if (voz === 'masculina') utterance.pitch = 0.7; // voz do celular: só deixa mais grave
   utterance.rate = 0.94 * currentVoiceRate();
   window.speechSynthesis.speak(utterance);
 }
@@ -147,7 +157,7 @@ function fallbackBrowserSpeech(cleanText) {
 const SILENT_AUDIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 let speakToken = 0;
 
-function speakText(text, btnElement = null, { auto = false } = {}) {
+function speakText(text, btnElement = null, { auto = false, voz = 'padrao' } = {}) {
   stopAllAudio();
   const token = ++speakToken;
 
@@ -159,11 +169,12 @@ function speakText(text, btnElement = null, { auto = false } = {}) {
   }
 
   const cleanText = formatSpeechText(text);
-  const cachedUrl = audioBlobCache[cleanText];
+  const chave = chaveDaFala(cleanText, voz);
+  const cachedUrl = audioBlobCache[chave];
 
   // Sem internet e sem áudio guardado: usa direto a voz do próprio celular
   if (!cachedUrl && !navigator.onLine) {
-    fallbackBrowserSpeech(cleanText);
+    fallbackBrowserSpeech(cleanText, voz);
     return;
   }
 
@@ -182,8 +193,8 @@ function speakText(text, btnElement = null, { auto = false } = {}) {
     };
     ttsPlayer.onerror = () => {
       if (token !== speakToken) return;
-      delete speechIdCache[cleanText];
-      fallbackBrowserSpeech(cleanText);
+      delete speechIdCache[chave];
+      fallbackBrowserSpeech(cleanText, voz);
     };
 
     ttsPlayer.src = url;
@@ -198,7 +209,7 @@ function speakText(text, btnElement = null, { auto = false } = {}) {
           return;
         }
         if (err && err.name === 'AbortError') return; // trocou de áudio no meio
-        fallbackBrowserSpeech(cleanText);
+        fallbackBrowserSpeech(cleanText, voz);
       });
     }
   };
@@ -214,18 +225,29 @@ function speakText(text, btnElement = null, { auto = false } = {}) {
     ttsPlayer.play().catch(() => {});
   }
 
-  prepareSpeech(cleanText)
+  prepareSpeech(cleanText, voz)
     .then((id) => {
       if (token === speakToken) playUrl(speechAudioUrl(id));
     })
     .catch(() => {
-      if (token === speakToken) fallbackBrowserSpeech(cleanText);
+      if (token === speakToken) fallbackBrowserSpeech(cleanText, voz);
     });
 }
 
 function getScenarioSpeechText(idx) {
   const sc = scenarios[idx];
+  // Ligação: a fala do golpista toca no botão "Atender", com outra voz
+  if (sc.ligacao) {
+    return `${sc.title}. ${sc.context}. Toque em Atender para ouvir a ligação. Depois, escolha o que você faria.`;
+  }
   return `${sc.title}. ${sc.context}. A mensagem diz: ${sc.message}. O que você faria nessa situação?`;
+}
+
+// Toca a fala da ligação do cenário atual, na voz do "golpista"
+function atenderLigacao(btn) {
+  const sc = scenarios[currentScenarioIdx];
+  if (!sc || !sc.ligacao) return;
+  speakText(sc.message, btn, { voz: sc.ligacao.voz || 'padrao' });
 }
 
 function speakCurrentScenario(btn) {

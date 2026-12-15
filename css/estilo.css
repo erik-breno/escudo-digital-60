@@ -703,6 +703,53 @@ body.high-contrast .btn-trusted {
   color: #000000;
 }
 
+/* Início: golpe da semana */
+.golpe-semana {
+  border: 2px solid var(--warning);
+  border-left-width: 8px;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  background-color: var(--warning-bg);
+}
+.golpe-semana-rotulo {
+  font-weight: 800;
+  margin: 0 0 4px 0;
+}
+.golpe-semana-titulo {
+  margin: 0 0 12px 0;
+}
+body.high-contrast .golpe-semana {
+  border-color: #facc15;
+}
+
+/* Simulador: cenário de ligação */
+.ligacao {
+  text-align: center;
+  margin-bottom: 14px;
+}
+.ligacao-status {
+  font-weight: 800;
+  margin: 0 0 10px 0;
+}
+.btn-atender {
+  background-color: #107f43;
+  color: #ffffff;
+}
+body.high-contrast .btn-atender {
+  background-color: #facc15;
+  color: #000000;
+}
+.ligacao-transcricao {
+  font-weight: 700;
+  text-align: left;
+  margin: 14px 0 6px 0;
+}
+.phone-sim-ligacao .wa-msg {
+  border-radius: 16px;
+  font-style: italic;
+}
+
 textarea {
   width: 100%;
   min-height: 120px;

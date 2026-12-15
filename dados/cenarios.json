@@ -532,5 +532,100 @@
       "emoji": "💼",
       "nome": "Caçador de Vaga Falsa"
     }
+  },
+  {
+    "id": "ligacao-falsa-central",
+    "title": "Cenário 15: Ligação da “central de segurança” do banco",
+    "context": "Seu telefone toca. Na tela aparece um número 0800 parecido com o do seu banco. A pessoa fala com calma, sabe o seu nome e os últimos números do seu cartão.",
+    "avatar": "🏦",
+    "sender": "Central de Segurança",
+    "subsender": "0800 721 4000",
+    "ligacao": {
+      "voz": "masculina"
+    },
+    "message": "Boa tarde, aqui é o Ricardo, da central de segurança do seu banco. Identificamos uma compra de R$ 3.200,00 no seu cartão final 4821, feita agora em São Paulo. Foi o senhor ou a senhora? Não? Fique tranquilo, eu vou cancelar. Vai chegar um código por SMS: me diga o código para eu confirmar que é o titular. E, por segurança, vamos passar o seu saldo para uma conta protegida até o bloqueio terminar.",
+    "options": [
+      {
+        "text": "Dizer o código que chegou por SMS para cancelar a compra",
+        "isSafe": false,
+        "resultTitle": "⚠️ Perigo! É o Golpe da Falsa Central por ligação",
+        "resultSummary": "Com esse código, o golpista entra na sua conta ou no seu WhatsApp. Banco nenhum pede código, senha ou token por telefone."
+      },
+      {
+        "text": "Passar o dinheiro para a “conta protegida” enquanto o cartão é bloqueado",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! Não existe “conta protegida”",
+        "resultSummary": "Essa conta é dos golpistas. O banco bloqueia o cartão sem você precisar mover dinheiro nenhum."
+      },
+      {
+        "text": "Desligar e ligar eu mesmo para o número atrás do cartão, de outro telefone se puder",
+        "isSafe": true,
+        "resultTitle": "✅ Perfeito! Você desligou na cara do golpe!",
+        "resultSummary": "Ligando você mesmo para o número oficial, você fala com o banco de verdade. Usar outro telefone evita que o golpista segure a linha e finja ser o banco de novo."
+      }
+    ],
+    "highlights": [
+      "feita agora em São Paulo",
+      "me diga o código",
+      "vamos passar o seu saldo para uma conta protegida"
+    ],
+    "tips": [
+      "Banco nunca pede código, senha ou transferência para “conta protegida” ou “conta segura”.",
+      "O número que aparece na tela pode ser falsificado: mesmo um 0800 igual ao do banco pode ser golpe.",
+      "Saber seu nome e o final do cartão não prova nada: esses dados vazam na internet.",
+      "Desligue e ligue você mesmo para o número atrás do cartão."
+    ],
+    "selo": {
+      "emoji": "📞",
+      "nome": "Ouvido Atento"
+    }
+  },
+  {
+    "id": "voz-clonada-neto",
+    "title": "Cenário 16: Ligação com a voz do seu neto",
+    "context": "Seu telefone toca de um número desconhecido. A voz é igualzinha à do seu neto, nervosa e com pressa. Hoje, programas de inteligência artificial conseguem imitar a voz de uma pessoa usando poucos segundos de um vídeo dela na internet.",
+    "avatar": "👦",
+    "sender": "Número desconhecido",
+    "subsender": "+55 (91) 98456-0217",
+    "ligacao": {
+      "voz": "masculina"
+    },
+    "message": "Alô? Sou eu! Pelo amor de Deus, me ajuda. Eu bati o carro e machuquei uma pessoa. O policial disse que se eu pagar R$ 3.000,00 agora, resolve tudo aqui mesmo, sem ir para a delegacia. Faz um Pix para a conta que ele vai passar. Não conta para a minha mãe, por favor, ela vai ficar desesperada. Rápido, que a bateria está acabando!",
+    "options": [
+      {
+        "text": "Fazer o Pix logo: a voz é dele mesmo",
+        "isSafe": false,
+        "resultTitle": "⚠️ Atenção! É o golpe da voz clonada",
+        "resultSummary": "A voz pode ser imitada por inteligência artificial. Pressa, segredo e Pix para a conta de um estranho são os sinais do golpe."
+      },
+      {
+        "text": "Pedir para ele falar mais um pouco, para ter certeza de que é ele",
+        "isSafe": false,
+        "resultTitle": "⚠️ Cuidado! A voz falsa continua parecida",
+        "resultSummary": "O programa imita a voz durante toda a conversa, e o golpista vai apressar você ainda mais. Ouvir mais não ajuda: o que protege é desligar e confirmar."
+      },
+      {
+        "text": "Desligar e ligar para o número do meu neto salvo na agenda, ou para os pais dele",
+        "isSafe": true,
+        "resultTitle": "✅ Muito bem! Você confirmou antes de pagar!",
+        "resultSummary": "Ligando para o número que você já conhece, você descobre em um minuto que seu neto está bem. Nenhum policial de verdade cobra Pix para “resolver” um acidente."
+      }
+    ],
+    "highlights": [
+      "pagar R$ 3.000,00 agora",
+      "Faz um Pix para a conta que ele vai passar",
+      "Não conta para a minha mãe",
+      "Rápido"
+    ],
+    "tips": [
+      "A inteligência artificial consegue imitar a voz de um parente com poucos segundos de vídeo das redes sociais.",
+      "Desligue e ligue para o número do parente que já está salvo na sua agenda.",
+      "Combine com a família uma palavra secreta para emergências. Quem não souber a palavra não é da família.",
+      "Pressa e segredo (“não conta para ninguém”) são sinais de golpe."
+    ],
+    "selo": {
+      "emoji": "🎙️",
+      "nome": "Escudo contra Voz Falsa"
+    }
   }
 ]

@@ -91,7 +91,7 @@ def test_aviso_se_os_cenarios_nao_carregarem(page, site, api):
     erros = preparar_pagina(page, api)
     page.route("**/dados/cenarios.json", lambda r: r.abort())
     page.goto(f"{site}/index.html")
-    expect(page.locator("#sim-home-desc")).to_have_text("Pratique com exemplos reais do WhatsApp e SMS")
+    expect(page.locator("#sim-home-desc")).to_have_text("Pratique com exemplos reais do WhatsApp, SMS e ligações")
     avisos = []
     page.once("dialog", lambda d: (avisos.append(d.message), d.accept()))
     page.get_by_role("button", name="1. Simulador de Golpes").click()

@@ -239,3 +239,10 @@ def test_resultado_compartilhado_com_print_e_cadastro(client):
     assert _evento(client, "resultado_compartilhado", "cadastrar_contato").status_code == 204
     assert _evento(client, "resultado_compartilhado", "email").status_code == 400
     assert _total() == {"resultado_compartilhado:print": 1, "resultado_compartilhado:cadastrar_contato": 1}
+
+
+def test_eventos_do_golpe_da_semana(client):
+    for detalhe in ("aberto", "treino", "entendido"):
+        assert _evento(client, "golpe_semana", detalhe).status_code == 204
+    assert _evento(client, "golpe_semana", "outro").status_code == 400
+    assert _total() == {"golpe_semana:aberto": 1, "golpe_semana:treino": 1, "golpe_semana:entendido": 1}

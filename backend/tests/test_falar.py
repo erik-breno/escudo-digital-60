@@ -11,9 +11,11 @@ class FakeCommunicate:
 
     instancias = 0
     falhar = False
+    vozes = []
 
     def __init__(self, text, voice, rate):
         FakeCommunicate.instancias += 1
+        FakeCommunicate.vozes.append(voice)
         self.text = text
 
     async def stream(self):
@@ -28,6 +30,7 @@ class FakeCommunicate:
 def voz(monkeypatch):
     FakeCommunicate.instancias = 0
     FakeCommunicate.falhar = False
+    FakeCommunicate.vozes = []
     monkeypatch.setattr(main, "edge_tts", SimpleNamespace(Communicate=FakeCommunicate))
     main.PENDING_TTS.clear()
     return FakeCommunicate
@@ -161,3 +164,18 @@ def test_registro_de_acesso_esconde_o_que_vem_depois_do_ponto_de_interrogacao():
     mensagem = registro.getMessage()
     assert "CPF" not in mensagem
     assert "/falar?[oculto]" in mensagem
+
+
+def test_voz_masculina_para_as_ligacoes_do_simulador(client, voz):
+    padrao = preparar(client, "Alô")
+    resposta = client.post("/falar/preparar", json={"text": "Alô", "voz": "masculina"})
+    assert resposta.status_code == 200
+    masculina = resposta.json()["id"]
+    assert masculina != padrao  # mesmo texto, voz diferente: áudios diferentes
+    client.get(f"/falar/{padrao}")
+    client.get(f"/falar/{masculina}")
+    assert voz.vozes == ["pt-BR-FranciscaNeural", "pt-BR-AntonioNeural"]
+
+
+def test_voz_desconhecida_e_recusada(client, voz):
+    assert client.post("/falar/preparar", json={"text": "Alô", "voz": "robô"}).status_code == 422

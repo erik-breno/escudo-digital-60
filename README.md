@@ -11,8 +11,10 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 
 ## Funcionalidades
 
-- **Simulador de golpes:** 14 cenários baseados em golpes reais de WhatsApp e SMS, com feedback e sinais de alerta. Cinco são golpes comuns no Pará (Bolsa Família, conta de luz, IPVA, falso advogado e vaga de emprego falsa) e aparecem com a etiqueta "📍 Golpe comum no Pará". Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
+- **Simulador de golpes:** 16 cenários baseados em golpes reais de WhatsApp, SMS e ligações, com feedback e sinais de alerta. Cinco são golpes comuns no Pará (Bolsa Família, conta de luz, IPVA, falso advogado e vaga de emprego falsa) e aparecem com a etiqueta "📍 Golpe comum no Pará". Os links das mensagens falsas aparecem sublinhados, como no WhatsApp: quem toca neles "cai no golpe" e vê a explicação (o app conta quantos tocaram, para a taxa de cliques do plano de trabalho).
 - **Conquistas:** cada golpe reconhecido vale um selo; os selos levam aos níveis Iniciante 🌱, Atento 👀, Protetor 🛡️ e Guardião Digital 🏆. Ao terminar o treino, a pessoa gera um **certificado** (imagem feita no próprio celular, com o nome opcional, que não sai do aparelho) para salvar ou compartilhar.
+- **Golpes por ligação:** dois cenários são ligações: a falsa central de segurança do banco e o "neto" com a voz imitada por inteligência artificial (voz clonada). A tela mostra a chamada recebida e o botão "📞 Atender e ouvir a ligação", que toca a fala do golpista numa voz masculina; a fala também aparece escrita, para quem não ouve bem.
+- **Golpe da semana:** um aviso na tela inicial com um golpe que está circulando, os sinais de alerta, o que fazer e um exemplo para treinar. A equipe troca o golpe editando `dados/golpe-da-semana.json` (ver `dados/LEIA-ME.md`); o aviso some sozinho depois da data de validade.
 - **Treinar só os que errei:** o app guarda quais cenários a pessoa errou (acertou depois, sai da lista). No fim do treino e na tela inicial aparece "🎯 Treinar só os que errei (N)", que repete só esses, com placar próprio. A revisão não muda o placar da rodada nem o ponto onde o treino parou.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
 - **Mostrar para o contato de confiança:** no resultado, "💬 Mostrar a mensagem para (nome)" abre o WhatsApp do familiar cadastrado com o resultado, o que fazer e a própria mensagem suspeita, com os links desligados (`site[.]com`, para ninguém tocar por engano). Se foi um print, o botão "📷 Mandar o print" envia a foto já com a tarja (nos celulares que compartilham arquivos). Sem contato cadastrado, o app oferece cadastrar alguém e volta ao resultado depois de salvar.
@@ -49,6 +51,7 @@ js/base.js            configuração, dados salvos no celular, cenários, contag
 js/voz.js             letra, contraste e leitura em voz alta
 js/navegacao.js       troca de telas e início do app
 js/simulador.js       simulador de golpes
+js/golpe-semana.js    aviso "Golpe da semana" da tela inicial
 js/conquistas.js      selos, níveis e certificado do simulador
 js/contato.js         contato de confiança
 js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
@@ -57,6 +60,7 @@ js/oficina.js         Modo Oficina (teste antes/depois e questionário SUS)
 js/instalar.js        tela "Como instalar" e QR code em tela cheia
 icons/qr-app.svg      QR code do app (gerado por ferramentas/gerar_qr.py)
 dados/cenarios.json   cenários do simulador: veja dados/LEIA-ME.md para editar
+dados/golpe-da-semana.json  golpe da semana (a equipe atualiza: veja dados/LEIA-ME.md)
 dados/oficina.json    perguntas do teste da oficina e do questionário SUS
 sw.js                 funcionamento sem internet (PWA)
 ```
@@ -100,7 +104,7 @@ cd tests-frontend && pip install -r requirements.txt && python -m playwright ins
 
 ## Relatório de uso (PET)
 
-O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, aberturas do golpe da semana, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
 
 1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
 2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`

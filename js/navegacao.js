@@ -51,6 +51,9 @@ function showScreen(screenId, { fromHistory = false } = {}) {
     preloadSpeech(HOME_SPEECH);
   } else if (screenId === 'screen-sim') {
     preloadSpeech(getScenarioSpeechText(currentScenarioIdx));
+    // Ligação: já prepara a fala do golpista, para tocar logo no "Atender"
+    const sc = scenarios[currentScenarioIdx];
+    if (sc && sc.ligacao) preloadSpeech(sc.message, { voz: sc.ligacao.voz || 'padrao' });
   } else if (screenId === 'screen-feedback' && lastFeedbackSpeech) {
     preloadSpeech(lastFeedbackSpeech);
   } else if (screenId === 'screen-emergency') {

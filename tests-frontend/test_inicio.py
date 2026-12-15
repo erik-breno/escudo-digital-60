@@ -9,7 +9,7 @@ def test_inicio_abre_com_os_cenarios(app):
     expect(app.locator("h1")).to_have_text("Escudo Digital 60+")
     expect(app.locator("#screen-home")).to_be_visible()
     expect(app.locator("#sim-home-desc")).to_have_text(
-        f"Pratique com {len(CENARIOS)} exemplos reais do WhatsApp e SMS"
+        f"Pratique com {len(CENARIOS)} exemplos reais do WhatsApp, SMS e ligações"
     )
     # O recomeçar só aparece depois de começar o treino
     expect(app.locator("#btn-restart-sim")).to_be_hidden()

@@ -15,7 +15,7 @@ function updateSimulatorHomeButton() {
   const restartBtn = document.getElementById('btn-restart-sim');
   const revisarBtn = document.getElementById('btn-revisar-home');
   if (!scenarios.length) { // cenários ainda carregando
-    desc.textContent = 'Pratique com exemplos reais do WhatsApp e SMS';
+    desc.textContent = 'Pratique com exemplos reais do WhatsApp, SMS e ligações';
     restartBtn.classList.add('hidden');
     revisarBtn.classList.add('hidden');
     return;
@@ -27,7 +27,7 @@ function updateSimulatorHomeButton() {
     desc.textContent = `Continuar do cenário ${idx + 1} de ${scenarios.length}`;
     restartBtn.classList.remove('hidden');
   } else {
-    desc.textContent = `Pratique com ${scenarios.length} exemplos reais do WhatsApp e SMS`;
+    desc.textContent = `Pratique com ${scenarios.length} exemplos reais do WhatsApp, SMS e ligações`;
     restartBtn.classList.add('hidden');
   }
   atualizarBotaoConquistas();
@@ -49,7 +49,9 @@ async function resumeSimulator() {
 // Os cenários errados ficam guardados pelo "id" (sobrevivem a novas rodadas).
 // Acertou depois, sai da lista. A revisão não mexe no treino normal: nem no
 // ponto onde a pessoa parou, nem no placar da rodada.
-let revisao = null; // { fila: [índices], pos, acertos }
+// Também serve para um cenário avulso (ex.: o exemplo do "Golpe da semana"),
+// com avulso: true: sem placar no fim.
+let revisao = null; // { fila: [índices], pos, acertos, avulso?, rotulo? }
 
 function cenariosErrados() {
   const errados = loadState().errados || {};
@@ -81,6 +83,12 @@ async function iniciarRevisao() {
   mostrarCenario(fila[0]);
 }
 
+// Um cenário só, fora da ordem do treino (não muda o progresso nem o placar)
+function iniciarCenarioAvulso(idx, rotulo) {
+  revisao = { fila: [idx], pos: 0, acertos: 0, avulso: true, rotulo };
+  mostrarCenario(idx);
+}
+
 function startSimulator(idx) {
   revisao = null;
   // Começar do cenário 1 inicia uma nova rodada: zera o placar
@@ -95,10 +103,12 @@ function mostrarCenario(idx) {
   const [atual, total] = revisao
     ? [revisao.pos + 1, revisao.fila.length]
     : [idx + 1, scenarios.length];
-  document.getElementById('sim-progress').innerText = revisao
-    ? `Revisão ${atual} de ${total}`
-    : `Cenário ${atual} de ${total}`;
-  document.getElementById('sim-modo').textContent = revisao ? '🎯 Os que você errou' : 'Treino Prático';
+  let progresso = `Cenário ${atual} de ${total}`;
+  if (revisao) progresso = revisao.avulso ? 'Exemplo para treinar' : `Revisão ${atual} de ${total}`;
+  document.getElementById('sim-progress').innerText = progresso;
+  document.getElementById('sim-modo').textContent = revisao
+    ? (revisao.rotulo || '🎯 Os que você errou')
+    : 'Treino Prático';
   document.getElementById('sim-progress-bar').style.width = `${Math.round((atual / total) * 100)}%`;
 
   // Golpes do mapeamento regional ganham a etiqueta "Golpe comum no Pará"
@@ -110,6 +120,7 @@ function mostrarCenario(idx) {
   document.getElementById('sim-avatar').innerText = sc.avatar;
   document.getElementById('sim-sender').innerText = sc.sender;
   document.getElementById('sim-subsender').innerText = sc.subsender;
+  mostrarModoLigacao(!!sc.ligacao);
   // Link do golpe aparece sublinhado: tocar nele é como cair no golpe
   mostrarMensagemComLinks(document.getElementById('sim-message'), sc.message,
     linksDaMensagem(sc.message), () => handleLinkTap(sc));
@@ -126,6 +137,22 @@ function mostrarCenario(idx) {
   });
 
   showScreen('screen-sim');
+}
+
+// Cenário de ligação: tela de chamada com o botão "Atender" e a fala escrita
+// (para quem não ouve bem ou está sem som)
+function mostrarModoLigacao(ligacao) {
+  const phone = document.getElementById('sim-phone');
+  phone.classList.toggle('phone-sim-ligacao', ligacao);
+  phone.setAttribute('aria-label', ligacao ? 'Simulação de ligação no celular' : 'Simulação de mensagem no celular');
+  document.getElementById('sim-ligacao').classList.toggle('hidden', !ligacao);
+  document.getElementById('sim-hora').classList.toggle('hidden', ligacao);
+  const audioBtn = document.getElementById('sim-audio-btn');
+  audioBtn.textContent = ligacao ? '🔊 Ouvir a explicação desta tela' : '🔊 Ouvir esta mensagem em voz alta';
+  delete audioBtn.dataset.originalText; // o botão de voz volta ao texto certo depois de falar
+  const atender = document.getElementById('btn-atender');
+  atender.textContent = '📞 Atender e ouvir a ligação';
+  delete atender.dataset.originalText;
 }
 
 // A pessoa tocou no link falso da mensagem (mede a "taxa de cliques" do plano)
@@ -172,7 +199,7 @@ function handleOptionChoice(option, scenario, { tocouLink = false } = {}) {
   if (revisao) {
     if (option.isSafe) revisao.acertos += 1;
     isLast = revisao.pos + 1 >= revisao.fila.length;
-    if (isLast) scoreSpeech = mostrarFimDaRevisao();
+    if (isLast && !revisao.avulso) scoreSpeech = mostrarFimDaRevisao();
   } else {
     // Guarda a resposta deste cenário para o placar final
     const answers = { ...(loadState().answers || {}), [currentScenarioIdx]: !!option.isSafe };
@@ -187,9 +214,11 @@ function handleOptionChoice(option, scenario, { tocouLink = false } = {}) {
     }
   }
 
+  // Exemplo avulso: no fim, só o "Voltar ao Início" (sem placar nem "Treinar de novo")
+  const comPlacar = isLast && !(revisao && revisao.avulso);
   document.getElementById('btn-next-scenario').classList.toggle('hidden', isLast);
-  document.getElementById('btn-restart-training').classList.toggle('hidden', !isLast);
-  document.getElementById('score-box').classList.toggle('hidden', !isLast);
+  document.getElementById('btn-restart-training').classList.toggle('hidden', !comPlacar);
+  document.getElementById('score-box').classList.toggle('hidden', !comPlacar);
 
   lastFeedbackSpeech = `${option.resultTitle}. ${option.resultSummary}.${seloSpeech} Sinais de alerta: ${scenario.tips.join(". ")}.${scoreSpeech}`;
   showScreen('screen-feedback');

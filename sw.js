@@ -1,4 +1,4 @@
-const CACHE_NAME = 'escudo-digital-v25';
+const CACHE_NAME = 'escudo-digital-v26';
 const FONT_CACHE = 'escudo-digital-fontes-v1';
 const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [
@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   './js/voz.js',
   './js/navegacao.js',
   './js/simulador.js',
+  './js/golpe-semana.js',
   './js/conquistas.js',
   './js/contato.js',
   './js/detetive.js',
@@ -17,6 +18,7 @@ const ASSETS_TO_CACHE = [
   './js/instalar.js',
   './dados/cenarios.json',
   './dados/oficina.json',
+  './dados/golpe-da-semana.json',
   './manifest.json',
   './icon.svg',
   './icons/icon-192.png',

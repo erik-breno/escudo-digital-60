@@ -1,0 +1,14 @@
+{
+  "id": "2026-12-encomenda-natal",
+  "titulo": "Falsa entrega de encomenda de Natal",
+  "resumo": "Com as compras de fim de ano, chegam SMS e mensagens de WhatsApp dizendo que a sua encomenda está parada e que é preciso pagar uma taxa pequena para liberar a entrega. O link leva a um site falso, que fica com o Pix e com os dados do cartão.",
+  "sinais": [
+    "Taxa pequena e com pressa para “liberar” a entrega.",
+    "Link que não é do site dos Correios (correios.com.br) nem da loja onde você comprou.",
+    "Aviso de encomenda que você nem lembra de ter comprado."
+  ],
+  "oQueFazer": "Não toque no link. Confira o pedido no aplicativo da loja onde você comprou ou no site dos Correios, digitando o endereço você mesmo.",
+  "cenario": "encomenda-taxa",
+  "publicadoEm": "2026-12-14",
+  "validoAte": "2027-01-10"
+}

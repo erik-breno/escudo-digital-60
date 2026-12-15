@@ -40,6 +40,7 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
     "simulador_link": frozenset({"tocou", "nao_tocou"}),  # tocou no link falso do cenário?
     "simulador_revisao": frozenset({"iniciada", "concluida"}),  # "treinar só os que errei"
     "certificado": None,
+    "golpe_semana": frozenset({"aberto", "treino", "entendido"}),  # aviso "Golpe da semana" do início
     "instalacao": frozenset({"tela", "instalado"}),  # abriu "Como instalar" / instalou o app
     "print_tarja": frozenset({"com", "sem"}),  # print enviado com ou sem tarja nos dados
     "emergencia_aberta": None,
@@ -57,7 +58,7 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
 
 # Eventos que o navegador pode enviar (os de análise só o servidor conta)
 EVENTOS_DO_APP = frozenset(
-    {"app_aberto", "simulador_resposta", "simulador_concluido", "simulador_link", "simulador_revisao", "certificado", "instalacao", "print_tarja",
+    {"app_aberto", "simulador_resposta", "simulador_concluido", "simulador_link", "simulador_revisao", "certificado", "golpe_semana", "instalacao", "print_tarja",
      "emergencia_aberta",
      "ligacao", "resultado_compartilhado", "avaliacao"}
 )

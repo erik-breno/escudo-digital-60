@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 import edge_tts
 from starlette.concurrency import run_in_threadpool
 from gtts import gTTS
-from typing import Optional, List
+from typing import Optional, List, Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse, Response
@@ -624,18 +624,27 @@ def _gtts_bytes(texto: str) -> bytes:
 # texto, os registros mostram só "/falar/3f9a...", nunca a mensagem.
 # ---------------------------------------------------------------------------
 PENDING_TTS_MAX = 500
-PENDING_TTS: "OrderedDict[str, str]" = OrderedDict()
+PENDING_TTS: "OrderedDict[str, tuple]" = OrderedDict()  # id -> (texto, voz)
 # Chave aleatória por processo: o código não permite descobrir o texto
 _TTS_SECRET = secrets.token_bytes(32)
 _TTS_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
+# Vozes neurais: a padrão lê o app; a masculina faz o golpista nas ligações do simulador
+VOZES = {
+    "padrao": "pt-BR-FranciscaNeural",
+    "masculina": "pt-BR-AntonioNeural",
+}
+
+
 class SpeechRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=1500)
+    voz: Literal["padrao", "masculina"] = "padrao"
 
 
-def _tts_id(texto: str) -> str:
-    return hmac.new(_TTS_SECRET, texto.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+def _tts_id(texto: str, voz: str = "padrao") -> str:
+    chave = texto if voz == "padrao" else f"{voz}\n{texto}"
+    return hmac.new(_TTS_SECRET, chave.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
 @app.post("/falar/preparar")
@@ -645,8 +654,8 @@ async def preparar_audio(req: SpeechRequest, request: Request):
         raise HTTPException(status_code=400, detail="Texto vazio.")
     check_rate_limit(request, "preparar")
 
-    audio_id = _tts_id(texto_limpo)
-    PENDING_TTS[audio_id] = texto_limpo
+    audio_id = _tts_id(texto_limpo, req.voz)
+    PENDING_TTS[audio_id] = (texto_limpo, req.voz)
     PENDING_TTS.move_to_end(audio_id)
     while len(PENDING_TTS) > PENDING_TTS_MAX:
         PENDING_TTS.popitem(last=False)
@@ -663,18 +672,19 @@ async def gerar_audio_stream(audio_id: str, request: Request):
         AUDIO_CACHE.move_to_end(audio_id)
         return StreamingResponse(io.BytesIO(cached), media_type="audio/mpeg", headers=AUDIO_HEADERS)
 
-    texto_limpo = PENDING_TTS.get(audio_id)
-    if texto_limpo is None:
+    pendente = PENDING_TTS.get(audio_id)
+    if pendente is None:
         # Ex.: o servidor reiniciou entre o "preparar" e o pedido do áudio
         raise HTTPException(status_code=404, detail="Áudio não encontrado. Prepare o texto novamente.")
+    texto_limpo, voz = pendente
 
     # Só conta no limite quando precisa gerar áudio novo (cache não custa nada)
     check_rate_limit(request, "falar")
 
-    # 1ª Tentativa: Voz Neural Francisca (Microsoft Edge Neural), enviada em streaming:
+    # 1ª Tentativa: voz neural (Microsoft Edge Neural), enviada em streaming:
     # o navegador começa a tocar assim que chega o primeiro pedaço de áudio.
     try:
-        communicate = edge_tts.Communicate(texto_limpo, voice="pt-BR-FranciscaNeural", rate="-4%")
+        communicate = edge_tts.Communicate(texto_limpo, voice=VOZES[voz], rate="-4%")
         stream = communicate.stream()
 
         first_chunk = None
