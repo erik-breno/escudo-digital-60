@@ -1,0 +1,99 @@
+# Guia da equipe: operação, dados e pesquisa
+
+[← Voltar ao README](../README.md)
+
+## Banco de dados (Supabase)
+
+A contagem de uso e os dados das oficinas ficam num banco PostgreSQL gratuito do [Supabase](https://supabase.com).
+
+1. Crie uma conta e um projeto no Supabase (região **South America (São Paulo)**).
+2. No painel do projeto, abra **SQL Editor**, cole todo o arquivo [`backend/supabase/schema.sql`](../backend/supabase/schema.sql) e clique em **Run**.
+3. Em **Project Settings → API Keys**, copie a **chave secreta** (*secret key* `sb_secret_...` ou, nas contas antigas, a *service_role*).
+4. No Render, em **Environment**, crie:
+   - `SUPABASE_URL`: o endereço do projeto, por exemplo `https://abcdefgh.supabase.co`
+   - `SUPABASE_SERVICE_KEY`: a chave secreta do passo 3
+
+> 🔒 A chave secreta dá acesso total ao banco. Ela fica **só no Render**: nunca no `index.html`, no GitHub ou em mensagens. As tabelas têm RLS ligada e nenhuma regra pública, então a chave pública do Supabase não lê nada.
+
+Sem essas duas variáveis, o servidor continua funcionando com arquivos locais (bom para testar no computador).
+
+## Relatório de uso (PET)
+
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, aberturas do golpe da semana, conferências feitas sem internet, avisos de versão nova, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+
+1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
+2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`
+3. Para abrir numa planilha (Excel / Google Planilhas): acrescente `&formato=csv` ao endereço.
+
+Sem a variável `STATS_TOKEN`, o relatório fica desligado (o endereço responde "não encontrado").
+
+> ⚠️ **Sem o Supabase**, a contagem fica num arquivo que o Render gratuito apaga a cada nova publicação. **Com o Supabase configurado (abaixo), os números ficam guardados de forma permanente.**
+
+## Modo Oficina (pesquisa do PET)
+
+Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes × depois)** e **usabilidade (SUS)**.
+
+**Antes da oficina**
+1. Cadastre um código para a oficina no Supabase (**SQL Editor**):
+   ```sql
+   insert into oficinas (codigo, descricao) values ('CRAS-NOVA-2027', 'CRAS Nova República, 12/08/2027');
+   ```
+   Use letras maiúsculas, números e hífen (3 a 20 caracteres). Um código difícil de adivinhar evita respostas de fora. Para encerrar: `update oficinas set ativa = false where codigo = '...';`
+   *(Sem Supabase, os códigos vêm da variável `CODIGOS_OFICINA`, separados por vírgula.)*
+2. Imprima um **cartão para cada participante**, com o código, um **número** (1, 2, 3...) e um QR que já abre o Modo Oficina com o código **e o número** preenchidos. **Não anote nomes** junto com os números.
+   ```bash
+   pip install -r ferramentas/requirements.txt
+   python ferramentas/gerar_cartoes.py --oficina CRAS-NOVA-2027 --quantidade 25
+   ```
+   Sai `cartoes-CRAS-NOVA-2027.html`: abra no navegador e imprima em A4 (8 cartões por folha, com linhas para recortar). Para mais cartões depois, use `--inicio 26`.
+3. Opcional: um QR code único da oficina (sem número), para o projetor ou o WhatsApp:
+   ```bash
+   pip install -r ferramentas/requirements.txt
+   python ferramentas/gerar_qr.py --oficina CRAS-NOVA-2027
+   ```
+   Saem `qr-oficina-CRAS-NOVA-2027.svg` (para imprimir) e `.png` (para slides ou WhatsApp). O QR só do app fica na tela "Como instalar", com o botão de tela cheia para o projetor.
+
+4. **Servidor acordado.** No plano gratuito do Render, o servidor "dorme" depois de ~15 minutos parado, e o primeiro acesso leva até 1 minuto. Para a oficina não começar com 20 pessoas esperando:
+   - Anote a oficina em [`dados/agenda-oficinas.json`](../dados/agenda-oficinas.json), só com data e horário (**sem local nem nomes**: o repositório é público):
+     ```json
+     { "oficinas": [ { "data": "2027-03-15", "inicio": "14:00", "fim": "17:00" } ] }
+     ```
+     No dia, a partir de 45 minutos antes do início, o GitHub toca no servidor a cada 4 minutos até o fim.
+   - **No dia, uns 20 minutos antes, toque também no botão** (o GitHub às vezes atrasa os agendamentos): aba **Actions** → **Manter servidor acordado** → **Run workflow** → escolha as horas → **Run workflow**. Em ~1 minuto aparece a execução em andamento; tocando nela, dá para ver cada toque e o tempo de resposta.
+   - Na hora, abra o app no seu celular e faça uma análise de teste no Detetive: se responder rápido, está tudo pronto.
+
+📋 **Roteiro do mediador:** [`mediador.html`](https://erik-breno.github.io/escudo-digital-60/mediador.html) traz o passo a passo da oficina (cerca de 1h50), com o tempo de cada parte, o que falar, a lista do que levar e o que fazer se algo der errado. Tem botão para imprimir.
+
+**Na oficina**
+1. No início, cada pessoa aponta a câmera para o QR do seu cartão (ou toca em **"Participo de uma oficina do PET"** e digita o código e o número) → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**. Nas mensagens com link, a pessoa também pode tocar no link: isso vale como resposta `link` (conta como erro) e entra na **taxa de cliques em links falsos** do relatório.
+2. Oficina normal com o Simulador, o Detetive e a Emergência.
+3. No fim: mesmo código e número → **Teste DEPOIS da oficina** → o app mostra quantas acertou e compara com o início → **questionário SUS** (10 perguntas, uma por tela, com leitura em voz alta).
+
+Se o wi-fi cair, as respostas ficam guardadas no celular e são enviadas sozinhas quando a internet voltar. Vale a **primeira** resposta de cada pergunta.
+
+**Depois: relatório** (mesma senha `STATS_TOKEN` do relatório de uso)
+
+| Endereço (acrescente `&token=SUA_SENHA`) | Conteúdo |
+|---|---|
+| `/oficina/relatorio?` | resumo: médias antes e depois, ganho médio, média SUS, taxa de cliques em links falsos antes e depois, acerto por pergunta |
+| `/oficina/relatorio?formato=csv` | planilha: uma linha por participante (antes, depois, toques em links, ganho, SUS) |
+| `/oficina/relatorio?formato=respostas` | dados brutos: cada resposta do teste |
+| `/oficina/relatorio?formato=sus` | dados brutos: as 10 notas do SUS de cada pessoa |
+
+Acrescente `&oficina=CRAS-NOVA-2027` para ver uma oficina só. As médias consideram só quem respondeu o teste **completo**; o ganho, só quem fez **os dois** testes.
+
+> 📚 **Para o relatório e os artigos:** as perguntas do teste e a redação do SUS estão em [`dados/oficina.json`](../dados/oficina.json). O SUS foi escrito em linguagem simples para o público 60+; confiram com o orientador e citem a versão em português usada como referência. Num item do teste, o campo `link` indica o endereço da mensagem que vira link tocável (escrito igual ao da `mensagem`). **Não mudem as perguntas no meio da coleta**: os resultados antes × depois deixam de ser comparáveis.
+
+## Precisão do Detetive
+
+A pasta [`backend/avaliacao`](../backend/avaliacao/LEIA-ME.md) mede quantas vezes o Detetive acerta. O programa passa um conjunto de mensagens já classificadas (golpe ou não) pelo mesmo caminho do app e calcula a acurácia, a sensibilidade, a especificidade e a precisão, com intervalo de confiança:
+
+```bash
+cd backend
+python avaliacao/avaliar_detetive.py
+```
+
+As instruções da IA levam exemplos já classificados (few-shot), que ficam em [`backend/exemplos_prompt.json`](../backend/exemplos_prompt.json). Para medir se eles ajudam, rode a medição com `--sem-exemplos` e sem essa opção, e compare.
+
+As 40 mensagens do repositório foram escritas pela equipe. Antes de publicar números, acrescente mensagens reais anonimizadas (veja o LEIA-ME da pasta).
+
