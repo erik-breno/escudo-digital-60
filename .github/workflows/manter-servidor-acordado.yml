@@ -1,25 +1,52 @@
 name: Manter servidor acordado
 
 # O plano gratuito do Render "dorme" após ~15 min sem uso, e o primeiro acesso
-# depois disso demora até 1 minuto. Este workflow acessa o servidor a cada
-# 10 minutos, das 7h às 22h (horário de Brasília), quando o app é mais usado.
-# Fora desse horário o servidor pode dormir, economizando as horas gratuitas.
+# depois disso demora até 1 minuto. Este workflow acessa o servidor:
 #
-# Obs.: o GitHub pode atrasar execuções agendadas em alguns minutos, e desativa
-# agendamentos depois de 60 dias sem nenhum commit no repositório.
+# - Nos dias de OFICINA (dados/agenda-oficinas.json): a partir de 45 min antes
+#   do início, toca no servidor a cada 4 minutos até o fim da oficina.
+# - Fora das oficinas: um toque a cada execução agendada (7h às 22h50).
+# - Botão "Run workflow" (aba Actions): mantém acordado por N horas, a partir
+#   de agora. É o jeito garantido: o GitHub atrasa (às vezes em horas) as
+#   execuções agendadas, então no dia da oficina vale tocar no botão também.
+#
+# Obs.: o GitHub desativa agendamentos depois de 60 dias sem nenhum commit no
+# repositório. O botão "Run workflow" continua funcionando.
 
 on:
   schedule:
     - cron: "*/10 10-23 * * *"  # 7h às 20h50 em Brasília (UTC-3)
     - cron: "*/10 0-1 * * *"    # 21h às 22h50 em Brasília
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      horas:
+        description: "Manter acordado por quantas horas, a partir de agora (1 a 6)"
+        required: true
+        default: "3"
+        type: choice
+        options: ["1", "2", "3", "4", "5", "6"]
+
+# Uma execução por vez: enquanto uma mantém o servidor acordado, as seguintes esperam
+concurrency:
+  group: manter-servidor-acordado
+  cancel-in-progress: false
 
 jobs:
-  ping:
+  acordar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 370
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ferramentas
+            dados
       - name: Acessar o servidor
+        env:
+          HORAS: ${{ inputs.horas }}
         run: |
-          curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 \
-            https://escudo-digital-60.onrender.com/
+          if [ -n "$HORAS" ]; then
+            python3 ferramentas/manter_acordado.py --horas "$HORAS"
+          else
+            python3 ferramentas/manter_acordado.py
+          fi

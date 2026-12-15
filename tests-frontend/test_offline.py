@@ -13,6 +13,10 @@ def _lista_do_service_worker():
     return {item.lstrip("./") for item in re.findall(r"'([^']+)'", bloco)} - {""}
 
 
+# Arquivos de dados que o app não usa (lidos só pelo GitHub Actions)
+FORA_DO_APP = {"dados/agenda-oficinas.json"}
+
+
 def test_arquivos_do_app_estao_na_lista_do_service_worker():
     # Lembrete do README: arquivo novo de CSS/JS/dados precisa entrar no sw.js
     lista = _lista_do_service_worker()
@@ -21,7 +25,7 @@ def test_arquivos_do_app_estao_na_lista_do_service_worker():
         for pasta in ("css", "js", "dados")
         for p in (RAIZ / pasta).glob("*")
         if p.suffix in (".css", ".js", ".json")
-    }
+    } - FORA_DO_APP
     faltando = arquivos - lista
     assert not faltando, f"Inclua no ASSETS_TO_CACHE do sw.js: {sorted(faltando)}"
     inexistentes = {a for a in lista if not (RAIZ / a).exists()}

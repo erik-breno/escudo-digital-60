@@ -175,6 +175,15 @@ Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes
    ```
    Saem `qr-oficina-CRAS-NOVA-2027.svg` (para imprimir) e `.png` (para slides ou WhatsApp). O QR só do app fica na tela "Como instalar", com o botão de tela cheia para o projetor.
 
+4. **Servidor acordado.** No plano gratuito do Render, o servidor "dorme" depois de ~15 minutos parado, e o primeiro acesso leva até 1 minuto. Para a oficina não começar com 20 pessoas esperando:
+   - Anote a oficina em [`dados/agenda-oficinas.json`](dados/agenda-oficinas.json), só com data e horário (**sem local nem nomes**: o repositório é público):
+     ```json
+     { "oficinas": [ { "data": "2027-03-15", "inicio": "14:00", "fim": "17:00" } ] }
+     ```
+     No dia, a partir de 45 minutos antes do início, o GitHub toca no servidor a cada 4 minutos até o fim.
+   - **No dia, uns 20 minutos antes, toque também no botão** (o GitHub às vezes atrasa os agendamentos): aba **Actions** → **Manter servidor acordado** → **Run workflow** → escolha as horas → **Run workflow**. Em ~1 minuto aparece a execução em andamento; tocando nela, dá para ver cada toque e o tempo de resposta.
+   - Na hora, abra o app no seu celular e faça uma análise de teste no Detetive: se responder rápido, está tudo pronto.
+
 **Na oficina**
 1. No início, cada pessoa toca em **"Participo de uma oficina do PET"** → código + número → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**. Nas mensagens com link, a pessoa também pode tocar no link: isso vale como resposta `link` (conta como erro) e entra na **taxa de cliques em links falsos** do relatório.
 2. Oficina normal com o Simulador, o Detetive e a Emergência.
