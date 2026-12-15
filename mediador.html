@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Roteiro do mediador · Escudo Digital 60+</title>
+  <style>
+    :root { --texto: #0f172a; --suave: #334155; --azul: #0b3b66; --borda: #cbd5e1;
+            --fala: #e0f2fe; --cuidado: #fef3c7; --cuidado-borda: #b45309; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: var(--texto); line-height: 1.5;
+           max-width: 860px; margin: 0 auto; padding: 16px 20px 48px; font-size: 17px; }
+    h1 { color: var(--azul); margin-bottom: 4px; }
+    h2 { color: var(--azul); border-bottom: 2px solid var(--borda); padding-bottom: 4px; margin-top: 32px; }
+    h3 { margin: 0 0 6px; }
+    .subtitulo { color: var(--suave); margin-top: 0; }
+    .tempo { display: inline-block; background: var(--azul); color: #fff; border-radius: 999px;
+             padding: 1px 10px; font-size: 14px; font-weight: bold; margin-left: 6px; vertical-align: middle; }
+    .parte { border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; margin: 14px 0;
+             break-inside: avoid; }
+    .fala { background: var(--fala); border-left: 5px solid var(--azul); padding: 8px 12px; margin: 10px 0;
+            border-radius: 0 8px 8px 0; }
+    .fala::before { content: "🗣️ Fale: "; font-weight: bold; }
+    .cuidado { background: var(--cuidado); border-left: 5px solid var(--cuidado-borda); padding: 8px 12px;
+               margin: 10px 0; border-radius: 0 8px 8px 0; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid var(--borda); padding: 6px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    td.min { text-align: right; white-space: nowrap; }
+    ul.check { list-style: none; padding-left: 0; }
+    ul.check li::before { content: "☐ "; font-size: 1.1em; }
+    a { color: #0b4f8a; }
+    .imprimir { margin: 8px 0 0; }
+    .imprimir button { font-size: 16px; padding: 8px 14px; cursor: pointer; }
+    @media print {
+      body { font-size: 12pt; max-width: none; padding: 0; }
+      .imprimir { display: none; }
+      a { color: inherit; text-decoration: none; }
+      h2 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🛡️ Roteiro do mediador</h1>
+    <p class="subtitulo">Oficina do Escudo Digital 60+ · PET-IEG · UFOPA Santarém</p>
+    <p class="imprimir"><button type="button" onclick="window.print()">🖨️ Imprimir este roteiro</button></p>
+  </header>
+
+  <main>
+    <p>Uma oficina de cerca de <strong id="tempo-total">1 hora e 50 minutos</strong> para pessoas de 60 anos ou mais,
+      com o teste antes e depois para a pesquisa do PET. Os tempos são uma sugestão: respeite o ritmo da turma.
+      Se faltar tempo, encurte a conversa e o Detetive, <strong>nunca o teste depois</strong>.</p>
+
+    <h2 id="resumo">Resumo dos tempos</h2>
+    <table>
+      <thead><tr><th scope="col">Parte</th><th scope="col">Minutos</th></tr></thead>
+      <tbody id="tabela-tempos">
+        <tr><td>1. Acolhida e instalação do app</td><td class="min">15</td></tr>
+        <tr><td>2. Teste ANTES</td><td class="min">10</td></tr>
+        <tr><td>3. Conversa: os golpes mais comuns</td><td class="min">15</td></tr>
+        <tr><td>4. Simulador de golpes</td><td class="min">25</td></tr>
+        <tr><td>5. Detetive de mensagens</td><td class="min">15</td></tr>
+        <tr><td>6. Emergência e contato de confiança</td><td class="min">10</td></tr>
+        <tr><td>7. Teste DEPOIS e questionário</td><td class="min">15</td></tr>
+        <tr><td>8. Encerramento</td><td class="min">5</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">Total</th><td class="min" id="minutos-total">110</td></tr></tfoot>
+    </table>
+
+    <h2>Antes do dia</h2>
+    <ul class="check">
+      <li>Cadastrar o <strong>código da oficina</strong> (ver "Modo Oficina" no README do projeto). Ex.: <code>CRAS-NOVA-2027</code>.</li>
+      <li>Anotar a data e o horário em <code>dados/agenda-oficinas.json</code> (só data e hora, sem local), para o servidor estar acordado.</li>
+      <li>Imprimir os <strong>cartões dos participantes</strong>, um por pessoa e alguns a mais:
+        <code>python ferramentas/gerar_cartoes.py --oficina CRAS-NOVA-2027 --quantidade 25</code>.
+        Cada cartão tem o código, o número e um QR que já abre o teste. <strong>Não escreva nomes nos cartões.</strong></li>
+      <li>Combinar com o local: wi-fi (nome e senha), tomadas, projetor ou TV, cadeiras com mesa.</li>
+      <li>Levar: extensão e carregadores, 2 ou 3 celulares de reserva com o app instalado, cartões extras, canetas.</li>
+      <li>Se o projeto tiver aprovação do Comitê de Ética, levar os <strong>termos de consentimento</strong> impressos.</li>
+      <li>Combinar quem da equipe apresenta e quem circula ajudando (o ideal: 1 ajudante para cada 5 pessoas).</li>
+    </ul>
+
+    <h2>No dia, antes de começar</h2>
+    <ul class="check">
+      <li>20 minutos antes: no GitHub, aba <strong>Actions → Manter servidor acordado → Run workflow</strong> (escolha 3 horas).</li>
+      <li>Abrir o app no seu celular e fazer uma análise de teste no Detetive. Se responder rápido, o servidor está pronto.</li>
+      <li>Deixar no projetor a tela <strong>"Como instalar"</strong> do app, com o QR em tela cheia.</li>
+      <li>Escrever no quadro o nome e a senha do wi-fi.</li>
+    </ul>
+
+    <h2>Passo a passo</h2>
+
+    <section class="parte" data-minutos="15" aria-labelledby="p1">
+      <h3 id="p1">1. Acolhida e instalação do app <span class="tempo">15 min</span></h3>
+      <div class="fala">Boa tarde! Nós somos estudantes da UFOPA, do PET. Hoje a gente vai aprender junto a reconhecer
+        golpes no celular, sem medo: aqui ninguém vai mexer no seu dinheiro nem pedir senha. Participar é
+        voluntário e dá para parar quando quiser.</div>
+      <ul>
+        <li>Se houver termo de consentimento, leia em voz alta e recolha as assinaturas agora.</li>
+        <li>Ajude cada pessoa a conectar no wi-fi e a abrir o app pelo QR do projetor. Quem quiser, instala na tela inicial.</li>
+        <li>Quem não tem celular ou não conseguiu instalar: celular de reserva ou dupla com outra pessoa.</li>
+      </ul>
+      <div class="cuidado">Peça licença antes de pegar o celular de alguém e devolva logo. Prefira explicar e deixar a própria pessoa tocar.</div>
+    </section>
+
+    <section class="parte" data-minutos="10" aria-labelledby="p2">
+      <h3 id="p2">2. Teste ANTES <span class="tempo">10 min</span></h3>
+      <div class="fala">Agora cada um recebe um cartão com um número. Não tem nome: ninguém vai saber quem respondeu o quê.
+        Vão aparecer 8 mensagens. Para cada uma, toque se acha que é golpe, se é segura ou "não sei".
+        Não é prova e não tem nota: a gente quer saber o que vocês já sabem, para medir se a oficina ajudou.</div>
+      <ul>
+        <li>Entregue os cartões. A pessoa aponta a câmera para o QR do cartão: o código e o número já aparecem preenchidos.
+          Sem câmera? Toque em "Participo de uma oficina do PET" e digite o código e o número do cartão.</li>
+        <li>Toque em <strong>"📝 Teste ANTES da oficina"</strong>.</li>
+      </ul>
+      <div class="cuidado"><strong>Não ajude nas respostas</strong>, nem com a cara. Ajude só a usar o celular
+        (ler em voz alta, tocar no botão). "Não sei" é uma resposta boa: diga isso a quem estiver em dúvida.</div>
+    </section>
+
+    <section class="parte" data-minutos="15" aria-labelledby="p3">
+      <h3 id="p3">3. Conversa: os golpes mais comuns <span class="tempo">15 min</span></h3>
+      <div class="fala">Alguém aqui já recebeu uma mensagem estranha? Ou conhece alguém que caiu num golpe?</div>
+      <ul>
+        <li>Deixe 2 ou 3 pessoas contarem. Agradeça e <strong>nunca culpe</strong> quem caiu: golpista é profissional.</li>
+        <li>Mostre no projetor o <strong>"📢 Golpe da semana"</strong> da tela inicial.</li>
+        <li>Golpes para comentar: falso parente ("troquei de número"), falsa central do banco, link falso do INSS
+          ou dos Correios, voz clonada no telefone.</li>
+      </ul>
+      <div class="fala">Três regras para levar para casa. Primeira: <strong>desconfie da pressa</strong>. Golpista sempre diz
+        que é urgente. Segunda: <strong>nunca passe senha nem código</strong> que chegou por SMS, para ninguém, nem para
+        "o banco". Terceira: <strong>confirme por outro caminho</strong>. Desligue e ligue você mesmo para o número que você
+        já conhece.</div>
+    </section>
+
+    <section class="parte" data-minutos="25" aria-labelledby="p4">
+      <h3 id="p4">4. Simulador de golpes <span class="tempo">25 min</span></h3>
+      <div class="fala">Agora vamos treinar com mensagens de mentira, mas iguais às de verdade. Pode errar à vontade:
+        aqui errar não custa nada. Depois de cada resposta, o app explica os sinais do golpe.</div>
+      <ul>
+        <li>Toque em <strong>"1. Simulador de Golpes"</strong>. Quem tem dificuldade de leitura usa o botão 🔊 para ouvir.</li>
+        <li>Nos cenários de <strong>ligação</strong>, toque em "Atender e ouvir a ligação" (peça para aumentar o volume).</li>
+        <li>Quem terminar: "🎯 Treinar só os que errei" e depois "Gerar meu certificado".</li>
+        <li>Circule pela sala. Pergunte "o que te fez desconfiar?" mais do que explicar a resposta.</li>
+      </ul>
+    </section>
+
+    <section class="parte" data-minutos="15" aria-labelledby="p5">
+      <h3 id="p5">5. Detetive de mensagens <span class="tempo">15 min</span></h3>
+      <div class="fala">E quando chegar uma mensagem de verdade e você ficar na dúvida? O Detetive analisa para você.
+        Você cola a mensagem ou manda um print, e ele diz se é perigoso e o que fazer.</div>
+      <ul>
+        <li>Primeiro com o botão "📋 Testar com um exemplo de golpe". Depois, quem quiser, com uma mensagem do próprio celular.</li>
+        <li>Mostre a <strong>tarja</strong>: antes de mandar um print, passar o dedo sobre nome, CPF e saldo.</li>
+        <li>Mostre o botão de mandar o resultado para o contato de confiança.</li>
+      </ul>
+      <div class="cuidado">O Detetive ajuda, mas pode errar. Repita: na dúvida, não clique e pergunte a alguém de confiança.</div>
+    </section>
+
+    <section class="parte" data-minutos="10" aria-labelledby="p6">
+      <h3 id="p6">6. Emergência e contato de confiança <span class="tempo">10 min</span></h3>
+      <div class="fala">Se cair num golpe, não tenha vergonha: quanto mais rápido agir, mais chance de recuperar o dinheiro.</div>
+      <ul>
+        <li>Toque em <strong>"3. Emergência e Telefones"</strong>: os três passos (banco, provas, boletim de ocorrência) e os
+          telefones 190, 135 (INSS), 145 (Banco Central) e o Procon de Santarém.</li>
+        <li>Ajude cada pessoa a <strong>cadastrar um contato de confiança</strong> (filho, neto, vizinho).</li>
+      </ul>
+    </section>
+
+    <section class="parte" data-minutos="15" aria-labelledby="p7">
+      <h3 id="p7">7. Teste DEPOIS e questionário <span class="tempo">15 min</span></h3>
+      <div class="fala">Para terminar, as mesmas 8 mensagens do começo. Use o mesmo cartão, com o mesmo número.
+        No fim o app mostra quanto você acertou antes e agora. Depois vêm 10 perguntas rápidas sobre o app:
+        responda com sinceridade, a crítica ajuda a gente a melhorar.</div>
+      <ul>
+        <li>Mesmo código e número → <strong>"🎓 Teste DEPOIS da oficina"</strong> → questionário (cada pergunta pode ser ouvida).</li>
+        <li>Se o wi-fi cair, as respostas ficam guardadas no celular e vão sozinhas depois. Peça para não desinstalar o app hoje.</li>
+      </ul>
+      <div class="cuidado">De novo: não ajude nas respostas do teste nem do questionário.</div>
+    </section>
+
+    <section class="parte" data-minutos="5" aria-labelledby="p8">
+      <h3 id="p8">8. Encerramento <span class="tempo">5 min</span></h3>
+      <div class="fala">Obrigado! O app é de vocês: fica no celular, é gratuito e o Simulador funciona até sem internet.
+        Mostrem para a família. E lembrem: desconfie da pressa, nunca passe código e confirme por outro caminho.</div>
+      <ul>
+        <li>O cartão pode ir para casa (não tem dado pessoal).</li>
+        <li>Anote, sem nomes, o que deu certo e o que travou, para melhorar a próxima oficina.</li>
+      </ul>
+    </section>
+
+    <h2>Se acontecer…</h2>
+    <table>
+      <thead><tr><th scope="col">Problema</th><th scope="col">O que fazer</th></tr></thead>
+      <tbody>
+        <tr><td>O wi-fi caiu</td><td>O Simulador e a Emergência funcionam sem internet. As respostas do teste ficam guardadas e são enviadas quando a internet voltar.</td></tr>
+        <tr><td>O app demora para responder</td><td>O servidor pode estar acordando (até 1 minuto). Peça calma e confira se o "Run workflow" está rodando.</td></tr>
+        <tr><td>O app não aceita o código ou o número</td><td>Confira o código do cartão (letras maiúsculas e hífen) e o número (de 1 a 999).</td></tr>
+        <tr><td>A pessoa trocou de celular no meio</td><td>Use o mesmo código e o mesmo número no outro celular: o teste DEPOIS vale do mesmo jeito.</td></tr>
+        <tr><td>iPhone não instala</td><td>Tela "Como instalar" → passos do iPhone (botão Compartilhar → "Adicionar à Tela de Início"). Dá para usar pelo navegador também.</td></tr>
+        <tr><td>Alguém conta que caiu num golpe agora</td><td>Acolha, sem julgar. Abra a Emergência: ligar para o banco (número atrás do cartão), guardar os prints, fazer o boletim de ocorrência. Se a pessoa quiser, ajude a ligar.</td></tr>
+        <tr><td>Alguém quer mostrar uma senha ou dados</td><td>Interrompa com gentileza: ninguém da equipe precisa ver senha, código ou saldo. Use a tarja nos prints.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cuidados com as pessoas e com os dados</h2>
+    <ul>
+      <li>Fale devagar, de frente, sem siglas. Repita quando pedirem: é normal.</li>
+      <li>Não anote nomes junto com os números dos cartões. Não fotografe telas com dados pessoais.</li>
+      <li>Não peça para ninguém mostrar conversas pessoais; o exemplo do Detetive é suficiente.</li>
+      <li>Ninguém é obrigado a fazer o teste ou o questionário. Quem não quiser, participa só da oficina.</li>
+    </ul>
+  </main>
+</body>
+</html>

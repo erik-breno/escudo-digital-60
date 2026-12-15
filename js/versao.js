@@ -4,4 +4,4 @@
 // Ele é lido pela página e pelo service worker (sw.js): quando o celular está
 // com o app aberto numa versão antiga e a nova chega, aparece o aviso
 // "Há uma versão nova do app".
-const VERSAO_APP = 'v27';
+const VERSAO_APP = 'v28';

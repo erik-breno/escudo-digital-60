@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "index.html"
+      - "mediador.html"
       - "sw.js"
       - "manifest.json"
       - "css/**"
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "mediador.html"
       - "sw.js"
       - "manifest.json"
       - "css/**"

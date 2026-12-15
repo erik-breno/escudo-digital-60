@@ -158,6 +158,23 @@ def test_link_com_codigo_da_oficina(page, site, api):
     assert erros == []
 
 
+def test_qr_do_cartao_traz_codigo_e_numero(page, site, api):
+    erros = preparar_pagina(page, api)
+    page.goto(f"{site}/index.html?oficina=TESTE-1&participante=12")
+    expect(page.locator("#oficina-codigo")).to_have_value("TESTE-1")
+    expect(page.locator("#oficina-participante")).to_have_value("12")
+    page.get_by_role("button", name="📝 Teste ANTES da oficina").click()
+    expect(page.locator("#screen-teste")).to_be_visible()
+    assert erros == []
+
+
+def test_numero_estranho_no_endereco_e_ignorado(page, site, api):
+    preparar_pagina(page, api)
+    page.goto(f"{site}/index.html?oficina=TESTE-1&participante=<b>1</b>")
+    expect(page.locator("#oficina-codigo")).to_have_value("TESTE-1")
+    expect(page.locator("#oficina-participante")).to_have_value("")
+
+
 def test_sem_internet_nao_comeca(app, api):
     app.get_by_role("button", name="👩‍🏫 Participo de uma oficina do PET").click()
     app.locator("#oficina-codigo").fill("TESTE-1")

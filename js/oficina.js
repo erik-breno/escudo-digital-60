@@ -113,10 +113,10 @@ window.addEventListener('online', enviarFila);
 // ==========================================
 // ENTRAR NA OFICINA
 // ==========================================
-function abrirOficina(codigo) {
+function abrirOficina(codigo, participante) {
   const salvo = loadState().oficina || {};
   document.getElementById('oficina-codigo').value = codigo || salvo.codigo || '';
-  document.getElementById('oficina-participante').value = salvo.participante || '';
+  document.getElementById('oficina-participante').value = participante || salvo.participante || '';
   document.getElementById('oficina-erro').classList.add('hidden');
   showScreen('screen-oficina');
 }
@@ -360,12 +360,15 @@ function responderSus(nota) {
 }
 
 // ==========================================
-// INÍCIO: link com ?oficina=CODIGO (QR code da oficina) e envio pendente
+// INÍCIO: link com ?oficina=CODIGO (QR code da oficina) e envio pendente.
+// O QR do cartão de cada participante também traz &participante=NÚMERO.
 // ==========================================
 window.addEventListener('DOMContentLoaded', () => {
-  const codigo = new URLSearchParams(location.search).get('oficina');
+  const params = new URLSearchParams(location.search);
+  const codigo = params.get('oficina');
   if (codigo) {
-    abrirOficina(codigo.trim().toUpperCase().slice(0, 20));
+    const numero = (params.get('participante') || '').trim();
+    abrirOficina(codigo.trim().toUpperCase().slice(0, 20), /^\d{1,3}$/.test(numero) ? numero : '');
   }
   if (lerFila().length) enviarFila();
 });

@@ -167,8 +167,13 @@ Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes
    ```
    Use letras maiúsculas, números e hífen (3 a 20 caracteres). Um código difícil de adivinhar evita respostas de fora. Para encerrar: `update oficinas set ativa = false where codigo = '...';`
    *(Sem Supabase, os códigos vêm da variável `CODIGOS_OFICINA`, separados por vírgula.)*
-2. Prepare um **cartão para cada participante** com o código e um **número** (1, 2, 3...). **Não anote nomes** junto com os números.
-3. Opcional: um QR code que já abre o Modo Oficina com o código preenchido. Para gerar:
+2. Imprima um **cartão para cada participante**, com o código, um **número** (1, 2, 3...) e um QR que já abre o Modo Oficina com o código **e o número** preenchidos. **Não anote nomes** junto com os números.
+   ```bash
+   pip install -r ferramentas/requirements.txt
+   python ferramentas/gerar_cartoes.py --oficina CRAS-NOVA-2027 --quantidade 25
+   ```
+   Sai `cartoes-CRAS-NOVA-2027.html`: abra no navegador e imprima em A4 (8 cartões por folha, com linhas para recortar). Para mais cartões depois, use `--inicio 26`.
+3. Opcional: um QR code único da oficina (sem número), para o projetor ou o WhatsApp:
    ```bash
    pip install -r ferramentas/requirements.txt
    python ferramentas/gerar_qr.py --oficina CRAS-NOVA-2027
@@ -184,8 +189,10 @@ Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes
    - **No dia, uns 20 minutos antes, toque também no botão** (o GitHub às vezes atrasa os agendamentos): aba **Actions** → **Manter servidor acordado** → **Run workflow** → escolha as horas → **Run workflow**. Em ~1 minuto aparece a execução em andamento; tocando nela, dá para ver cada toque e o tempo de resposta.
    - Na hora, abra o app no seu celular e faça uma análise de teste no Detetive: se responder rápido, está tudo pronto.
 
+📋 **Roteiro do mediador:** [`mediador.html`](https://erik-breno.github.io/escudo-digital-60/mediador.html) traz o passo a passo da oficina (cerca de 1h50), com o tempo de cada parte, o que falar, a lista do que levar e o que fazer se algo der errado. Tem botão para imprimir.
+
 **Na oficina**
-1. No início, cada pessoa toca em **"Participo de uma oficina do PET"** → código + número → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**. Nas mensagens com link, a pessoa também pode tocar no link: isso vale como resposta `link` (conta como erro) e entra na **taxa de cliques em links falsos** do relatório.
+1. No início, cada pessoa aponta a câmera para o QR do seu cartão (ou toca em **"Participo de uma oficina do PET"** e digita o código e o número) → **Teste ANTES da oficina** (8 mensagens: é golpe, é seguro ou não sei). O teste **não mostra a resposta certa**. Nas mensagens com link, a pessoa também pode tocar no link: isso vale como resposta `link` (conta como erro) e entra na **taxa de cliques em links falsos** do relatório.
 2. Oficina normal com o Simulador, o Detetive e a Emergência.
 3. No fim: mesmo código e número → **Teste DEPOIS da oficina** → o app mostra quantas acertou e compara com o início → **questionário SUS** (10 perguntas, uma por tela, com leitura em voz alta).
 
