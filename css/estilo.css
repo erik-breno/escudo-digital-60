@@ -669,6 +669,15 @@ body.high-contrast .step-num {
   margin: -4px 0 14px 0;
 }
 
+/* Oficina: pergunta de consentimento antes do primeiro teste */
+.consentimento-pergunta {
+  font-size: calc(20px * var(--font-scale));
+  font-weight: 700;
+}
+#screen-consentimento .input-hint {
+  margin-top: 14px;
+}
+
 .trusted-box {
   margin: 20px 0;
   padding: 16px;

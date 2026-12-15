@@ -179,6 +179,61 @@ async function entrarOficina(fase) {
   }
 
   saveState({ oficina: { codigo, participante } });
+  // Consentimento: o termo assinado é o registro oficial; aqui só confirmamos
+  // antes de mandar qualquer resposta (uma vez por pessoa neste celular)
+  if (!aceitouParticipar(codigo, participante)) {
+    pedirConsentimento({ codigo, participante, fase });
+    return;
+  }
+  comecarTeste(codigo, participante, fase);
+}
+
+// ==========================================
+// CONSENTIMENTO (antes do primeiro teste)
+// ==========================================
+let consentimentoPendente = null;
+
+function aceitouParticipar(codigo, participante) {
+  return !!(loadState().oficinaAceite || {})[chaveParticipante(codigo, participante)];
+}
+
+function pedirConsentimento(pedido) {
+  consentimentoPendente = pedido;
+  showScreen('screen-consentimento');
+}
+
+function textoConsentimento() {
+  return 'Antes do teste. As respostas do teste e do questionário entram numa pesquisa da UFOPA, só com o seu número, '
+    + 'sem o seu nome. A equipe leu para você o termo de participação, e você aceitou participar? '
+    + 'Participar é livre. Se não quiser, você faz a oficina do mesmo jeito, sem o teste.';
+}
+
+function falarConsentimento(btn) {
+  speakText(textoConsentimento(), btn);
+}
+
+function aceitarParticipacao() {
+  const p = consentimentoPendente;
+  if (!p) return goHome();
+  consentimentoPendente = null;
+  const aceites = loadState().oficinaAceite || {};
+  aceites[chaveParticipante(p.codigo, p.participante)] = true;
+  saveState({ oficinaAceite: aceites });
+  comecarTeste(p.codigo, p.participante, p.fase);
+}
+
+function recusarParticipacao() {
+  consentimentoPendente = null;
+  document.getElementById('oficina-fim-titulo').textContent = '👍 Tudo bem!';
+  document.getElementById('oficina-fim-texto').textContent = 'Você continua na oficina normalmente, sem o teste. '
+    + 'Nenhuma resposta foi enviada. Se mudar de ideia, fale com a equipe.';
+  document.getElementById('oficina-placar').classList.add('hidden');
+  document.getElementById('btn-ir-sus').classList.add('hidden');
+  document.getElementById('oficina-envio').classList.add('hidden');
+  showScreen('screen-oficina-fim');
+}
+
+function comecarTeste(codigo, participante, fase) {
   const total = oficinaMaterial.teste.length;
   const salvo = progressoOficina(codigo, participante, fase);
   document.getElementById('teste-aviso').classList.add('hidden');

@@ -156,7 +156,15 @@ def _oficina_teste(page):
     page.evaluate("abrirOficina('TESTE-1')")
     page.locator("#oficina-participante").fill("5")
     page.get_by_role("button", name="📝 Teste ANTES da oficina").click()
+    page.get_by_role("button", name="✅ Sim, aceitei participar").click()
     expect(page.locator("#screen-teste")).to_be_visible()
+
+
+def _oficina_consentimento(page):
+    page.evaluate("abrirOficina('TESTE-1')")
+    page.locator("#oficina-participante").fill("6")
+    page.get_by_role("button", name="📝 Teste ANTES da oficina").click()
+    expect(page.locator("#screen-consentimento")).to_be_visible()
 
 
 def _oficina_sus(page):
@@ -187,6 +195,7 @@ TELAS = {
     "instalar": _instalar,
     "qr-tela-cheia": _qr_tela_cheia,
     "oficina-entrada-com-erro": _oficina_entrada_com_erro,
+    "oficina-consentimento": _oficina_consentimento,
     "oficina-teste": _oficina_teste,
     "oficina-questionario": _oficina_sus,
 }

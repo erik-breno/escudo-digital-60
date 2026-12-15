@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Termo de consentimento · Escudo Digital 60+</title>
+  <style>
+    :root { --texto: #0f172a; --suave: #334155; --azul: #0b3b66; --borda: #94a3b8;
+            --campo: #fef08a; --campo-borda: #a16207; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: var(--texto); line-height: 1.45;
+           max-width: 820px; margin: 0 auto; padding: 16px 20px 48px; font-size: 18px; }
+    .instrucoes { background: #e0f2fe; border: 2px solid var(--azul); border-radius: 10px; padding: 12px 16px; margin-bottom: 24px; }
+    .instrucoes h1 { font-size: 1.3rem; margin: 0 0 6px; color: var(--azul); }
+    .instrucoes p { margin: 6px 0; }
+    .botao { font: inherit; font-weight: bold; padding: 8px 16px; border-radius: 8px; border: 2px solid var(--azul);
+             background: var(--azul); color: #fff; cursor: pointer; }
+    .botao:focus-visible, .campo:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    .via { border-top: 3px solid var(--azul); padding-top: 10px; }
+    .via + .via { margin-top: 40px; }
+    .qual-via { float: right; font-size: 0.85rem; font-weight: bold; border: 2px solid var(--texto);
+                padding: 2px 10px; border-radius: 6px; }
+    .via h2 { font-size: 1.35rem; margin: 4px 0 2px; color: var(--azul); }
+    .via .sub { margin: 0 0 12px; color: var(--suave); }
+    .via h3 { font-size: 1.08rem; margin: 16px 0 4px; }
+    .via p, .via li { margin: 4px 0; }
+    .via ul { padding-left: 22px; margin: 4px 0; }
+    .campo { background: var(--campo); border-bottom: 2px solid var(--campo-borda); padding: 0 3px; border-radius: 3px; }
+    .quadro { border: 2px solid var(--texto); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+    .opcao { display: block; margin: 6px 0; }
+    .caixa { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--texto); vertical-align: -4px; margin-right: 6px; }
+    .assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 24px; margin-top: 46px; }
+    .linha { border-top: 1.5px solid var(--texto); padding-top: 4px; font-size: 0.9rem; min-height: 58px; }
+    .digital { display: flex; gap: 12px; align-items: flex-end; }
+    .digital .polegar { width: 70px; height: 86px; border: 1.5px dashed var(--texto); border-radius: 8px;
+                        font-size: 0.7rem; text-align: center; padding-top: 30px; flex: none; }
+    .rodape { font-size: 0.85rem; color: var(--suave); margin-top: 16px; }
+
+    @page { size: A4; margin: 14mm 14mm 14mm 16mm; }
+    @media print {
+      body { font-size: 13.5pt; max-width: none; padding: 0; }
+      .instrucoes { display: none; }
+      .via + .via { break-before: page; margin-top: 0; }
+      .campo { background: none; border-bottom: 1px solid var(--texto); }
+      .quadro, .assinaturas { break-inside: avoid; }
+      h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <section class="instrucoes" aria-labelledby="instrucoes-titulo">
+    <h1 id="instrucoes-titulo">Rascunho do termo de consentimento (TCLE)</h1>
+    <p>Rascunho para o orientador e o Comitê de Ética (CEP) revisarem. <strong>Não use com participantes antes da aprovação do CEP.</strong></p>
+    <p>Toque nos <span class="campo">campos amarelos</span> e escreva: o texto vai para as duas vias e fica guardado neste navegador.
+      A impressão sai em duas vias (uma página ou mais cada): a <strong>via do participante</strong> tem o espaço para o número do cartão;
+      a <strong>via da equipe</strong> não tem.</p>
+    <p><button class="botao" type="button" onclick="window.print()">🖨️ Imprimir as duas vias</button></p>
+  </section>
+
+  <main id="vias">
+    <article class="via" data-via="participante" aria-labelledby="titulo-participante">
+      <span class="qual-via">VIA DO PARTICIPANTE</span>
+      <h2 id="titulo-participante">Convite para participar de uma pesquisa</h2>
+      <p class="sub">Termo de Consentimento Livre e Esclarecido · Pesquisa <strong>"Escudo Digital 60+: oficinas para reconhecer golpes no celular"</strong>
+        · PET-IEG, Universidade Federal do Oeste do Pará (UFOPA)</p>
+
+      <p>Você está sendo convidado(a) para participar desta pesquisa. A equipe vai ler este papel com você.
+        Pergunte o que quiser, a qualquer momento. Você só participa se quiser.</p>
+
+      <h3>1. Por que esta pesquisa?</h3>
+      <p>Muitas pessoas com 60 anos ou mais recebem golpes pelo celular. Queremos saber se a oficina e o aplicativo
+        <strong>Escudo Digital 60+</strong> ajudam a reconhecer golpes, e se o aplicativo é fácil de usar.</p>
+
+      <h3>2. O que vou fazer, se aceitar?</h3>
+      <ul>
+        <li>No <strong>começo</strong> da oficina, responder no celular um teste com <strong>8 mensagens</strong>: para cada uma, dizer se é golpe, se é segura ou "não sei".</li>
+        <li>No <strong>fim</strong>, responder o mesmo teste e <strong>10 perguntas</strong> sobre o aplicativo (de "discordo totalmente" a "concordo totalmente").</li>
+        <li>Leva cerca de <strong>25 minutos</strong>, dentro da oficina, que dura umas 2 horas. Não é prova e não tem nota.
+          A equipe pode ler as perguntas para você, e o aplicativo também lê em voz alta.</li>
+      </ul>
+
+      <h3>3. Quais informações são guardadas?</h3>
+      <ul>
+        <li>Só o <strong>código da oficina</strong>, o <strong>número do seu cartão</strong> e as suas respostas. O aplicativo <strong>não pede</strong> nome, CPF, telefone nem endereço.</li>
+        <li>Este papel, que tem o seu nome, fica guardado pela equipe <strong>separado</strong> das respostas, por 5 anos, e depois é destruído.</li>
+        <li>Os resultados aparecem em relatórios e artigos só <strong>em conjunto</strong> (por exemplo, "a turma acertou 70%"), nunca de uma pessoa.</li>
+      </ul>
+
+      <h3>4. Tem algum risco ou incômodo?</h3>
+      <p>Os riscos são pequenos:</p>
+      <ul>
+        <li><strong>Cansaço</strong> ou <strong>vergonha de errar</strong>. Errar faz parte: o teste mede a oficina, não você. Você pode fazer uma pausa ou parar.</li>
+        <li><strong>Lembrar de um golpe</strong> que você ou alguém da família já sofreu. Se isso acontecer, a equipe conversa com você e mostra onde pedir ajuda.</li>
+        <li><strong>Vazamento de dados</strong>: as respostas ficam num banco de dados protegido por senha e não têm o seu nome.</li>
+        <li>Na parte do <strong>Detetive de Golpes</strong>, use as mensagens de exemplo. Você não precisa mostrar mensagens suas.
+          Se quiser conferir uma mensagem sua, o aplicativo esconde dados como CPF e telefone e envia o texto para a inteligência artificial do Google, que diz se parece golpe.</li>
+      </ul>
+
+      <h3>5. O que eu ganho?</h3>
+      <p>Você aprende a reconhecer golpes, a cadastrar uma pessoa de confiança e o que fazer se cair num golpe.
+        As suas respostas ajudam a melhorar o aplicativo para outras pessoas. Não há pagamento por participar.</p>
+
+      <h3>6. Sou livre para não participar ou desistir?</h3>
+      <ul>
+        <li><strong>Sim.</strong> Você pode não aceitar, ou desistir a qualquer momento, sem explicar o motivo e sem nenhum prejuízo:
+          continua na oficina e sendo atendido(a) em <span class="campo" contenteditable="true" data-campo="local" role="textbox" aria-label="Local da oficina">[local da oficina, ex.: CRAS Nova República]</span> normalmente.</li>
+        <li>Para <strong>retirar as suas respostas</strong> depois, fale com a equipe e diga o código e o número do seu cartão.</li>
+      </ul>
+
+      <h3>7. Gastos e danos</h3>
+      <p>Você não paga nada. Se tiver algum gasto por causa da pesquisa, ele será devolvido (ressarcido).
+        Se sofrer algum dano por causa da pesquisa, você tem direito a indenização, como manda a lei.</p>
+
+      <h3>8. Resultados e dúvidas</h3>
+      <ul>
+        <li>Quando a pesquisa terminar, a equipe conta os resultados para quem participou.</li>
+        <li><strong>Pesquisador responsável:</strong> <span class="campo" contenteditable="true" data-campo="pesquisador" role="textbox" aria-label="Nome do pesquisador responsável">[nome do professor orientador]</span>
+          · <span class="campo" contenteditable="true" data-campo="pesquisador_contato" role="textbox" aria-label="Telefone e e-mail do pesquisador">[telefone e e-mail da equipe]</span></li>
+        <li><strong>Comitê de Ética em Pesquisa da UFOPA (CEP)</strong>: grupo da universidade que protege os direitos de quem participa de pesquisas.
+          Procure o CEP se tiver dúvida sobre os seus direitos ou quiser reclamar:
+          <span class="campo" contenteditable="true" data-campo="cep_contato" role="textbox" aria-label="Endereço, telefone, e-mail e horário do CEP">[endereço, telefone, e-mail e horário de atendimento do CEP-UFOPA]</span>.</li>
+        <li>Pesquisa aprovada pelo CEP: CAAE <span class="campo" contenteditable="true" data-campo="caae" role="textbox" aria-label="Número CAAE">[número CAAE]</span>,
+          parecer nº <span class="campo" contenteditable="true" data-campo="parecer" role="textbox" aria-label="Número do parecer">[número do parecer]</span>.</li>
+      </ul>
+
+      <div class="quadro">
+        <p><strong>Fotos (escolha uma):</strong> a equipe pode tirar fotos da oficina para relatórios do projeto. Fotos de telas nunca mostram dados pessoais.</p>
+        <span class="opcao"><span class="caixa" aria-hidden="true"></span>Autorizo fotos em que eu apareça.</span>
+        <span class="opcao"><span class="caixa" aria-hidden="true"></span>Não autorizo fotos em que eu apareça.</span>
+      </div>
+
+      <div class="quadro">
+        <p><strong>Declaração:</strong> li (ou ouvi a leitura de) este termo, entendi, tirei as minhas dúvidas e <strong>aceito participar</strong>.
+          Recebi uma via deste termo.</p>
+        <div class="assinaturas">
+          <div class="linha">Nome do(a) participante</div>
+          <div class="linha">Data: ____ / ____ / ________</div>
+          <div class="digital">
+            <div class="linha" style="flex: 1">Assinatura do(a) participante</div>
+            <div class="polegar">digital<br>(polegar)</div>
+          </div>
+          <div class="linha">Testemunha (se a pessoa não puder assinar): nome e assinatura</div>
+          <div class="linha">Membro da equipe que leu o termo: nome e assinatura</div>
+          <div class="linha">Pesquisador responsável: assinatura</div>
+        </div>
+      </div>
+
+      <div class="quadro so-participante">
+        <p><strong>Guarde:</strong> o seu cartão da oficina, para pedir a retirada das suas respostas se quiser.</p>
+        <p>Código da oficina: ______________________ &nbsp; Número do cartão: ________</p>
+      </div>
+
+      <p class="rodape">Termo em duas vias: uma fica com o(a) participante e a outra com a equipe.
+        Elaborado conforme a Resolução CNS nº 510/2016.</p>
+    </article>
+  </main>
+
+  <script>
+    // Campos preenchidos pela equipe: iguais nas duas vias e guardados neste navegador
+    const CHAVE = 'termo-pet-campos';
+    const vias = document.getElementById('vias');
+    const original = vias.querySelector('.via');
+
+    // Via da equipe: cópia da via do participante, sem o número do cartão
+    const equipe = original.cloneNode(true);
+    equipe.dataset.via = 'equipe';
+    equipe.setAttribute('aria-labelledby', 'titulo-equipe');
+    equipe.querySelector('h2').id = 'titulo-equipe';
+    equipe.querySelector('.qual-via').textContent = 'VIA DA EQUIPE';
+    equipe.querySelectorAll('.so-participante').forEach((el) => el.remove());
+    vias.appendChild(equipe);
+
+    let guardados = {};
+    try { guardados = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { guardados = {}; }
+
+    const campos = () => document.querySelectorAll('[data-campo]');
+    campos().forEach((campo) => {
+      const nome = campo.dataset.campo;
+      if (guardados[nome]) campo.textContent = guardados[nome];
+      campo.dataset.exemplo = campo.dataset.exemplo || original.querySelector(`[data-campo="${nome}"]`).textContent;
+      campo.addEventListener('focus', () => {
+        // Campo ainda não preenchido: seleciona o texto de exemplo, e o que for digitado o substitui
+        if (!guardados[nome]) {
+          requestAnimationFrame(() => {
+            const intervalo = document.createRange();
+            intervalo.selectNodeContents(campo);
+            const selecao = window.getSelection();
+            selecao.removeAllRanges();
+            selecao.addRange(intervalo);
+          });
+        }
+      });
+      campo.addEventListener('input', () => {
+        const valor = campo.textContent.trim();
+        guardados[nome] = valor;
+        document.querySelectorAll(`[data-campo="${nome}"]`).forEach((outro) => {
+          if (outro !== campo) outro.textContent = valor;
+        });
+        try { localStorage.setItem(CHAVE, JSON.stringify(guardados)); } catch (e) { /* sem espaço: segue sem guardar */ }
+      });
+      campo.addEventListener('blur', () => {
+        // Saiu sem escrever: volta o texto de exemplo
+        if (!campo.textContent.trim()) {
+          delete guardados[nome];
+          document.querySelectorAll(`[data-campo="${nome}"]`).forEach((c) => { c.textContent = campo.dataset.exemplo; });
+          try { localStorage.setItem(CHAVE, JSON.stringify(guardados)); } catch (e) { /* idem */ }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

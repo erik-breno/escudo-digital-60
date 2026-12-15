@@ -95,6 +95,8 @@ Também mostra a **taxa de cliques em links falsos** antes e depois. Dá para fi
 
 Mede o objetivo 6 do plano de trabalho: **retenção de aprendizado (teste antes × depois)** e **usabilidade (SUS)**.
 
+> ⚖️ **Comitê de Ética:** para usar o teste e o SUS como dados de pesquisa, o projeto precisa ser aprovado pelo CEP **antes** da coleta. O passo a passo, o termo de consentimento para imprimir e a descrição dos dados estão em [`docs/etica`](etica/LEIA-ME.md). No app, antes do primeiro teste, a pessoa confirma que aceitou participar; quem não quiser segue na oficina sem o teste.
+
 **Antes da oficina**
 1. Cadastre um código para a oficina no Supabase (**SQL Editor**):
    ```sql

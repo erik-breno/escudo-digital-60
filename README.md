@@ -92,6 +92,7 @@ cd tests-frontend && pip install -r requirements.txt && python -m playwright ins
 
 - [Guia de desenvolvimento](docs/desenvolvimento.md): arquivos do app, versão do PWA, testes e Dependabot.
 - [Guia da equipe](docs/operacao.md): Supabase, relatório de uso, Modo Oficina e precisão do Detetive.
+- [Comitê de Ética e termo de consentimento](docs/etica/LEIA-ME.md): o que levar ao CEP, o termo para imprimir e como os dados da pesquisa são protegidos.
 - [Roteiro do mediador](https://erik-breno.github.io/escudo-digital-60/mediador.html) para as oficinas.
 - [Painel do PET](https://erik-breno.github.io/escudo-digital-60/painel/): gráficos de uso, antes × depois, SUS e cliques em links (com senha), prontos para relatórios e slides.
 

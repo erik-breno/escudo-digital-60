@@ -16,13 +16,23 @@ def errada(item):
     return "✅ É seguro" if item["golpe"] else "🚨 É golpe"
 
 
-def entrar(app, fase="pre", codigo="teste-1", numero="7"):
+def aceitar_se_perguntar(app):
+    """A pergunta de consentimento aparece só na 1ª vez da pessoa neste celular."""
+    app.locator("#screen-consentimento:visible, #screen-teste:visible, "
+                "#screen-oficina-fim:visible, #oficina-erro:visible").first.wait_for()
+    if app.locator("#screen-consentimento").is_visible():
+        app.get_by_role("button", name="✅ Sim, aceitei participar").click()
+
+
+def entrar(app, fase="pre", codigo="teste-1", numero="7", aceitar=True):
     app.get_by_role("button", name="👩‍🏫 Participo de uma oficina do PET").click()
     expect(app.locator("#screen-oficina")).to_be_visible()
     app.locator("#oficina-codigo").fill(codigo)
     app.locator("#oficina-participante").fill(numero)
     nome = "📝 Teste ANTES da oficina" if fase == "pre" else "🎓 Teste DEPOIS da oficina"
     app.get_by_role("button", name=nome).click()
+    if aceitar:
+        aceitar_se_perguntar(app)
 
 
 def responder_tudo(app, escolha):
@@ -164,6 +174,7 @@ def test_qr_do_cartao_traz_codigo_e_numero(page, site, api):
     expect(page.locator("#oficina-codigo")).to_have_value("TESTE-1")
     expect(page.locator("#oficina-participante")).to_have_value("12")
     page.get_by_role("button", name="📝 Teste ANTES da oficina").click()
+    aceitar_se_perguntar(page)
     expect(page.locator("#screen-teste")).to_be_visible()
     assert erros == []
 
@@ -223,3 +234,50 @@ def test_link_no_teste_depois_nao_conta_acerto(app, api):
             app.locator(".teste-opcoes").get_by_role("button", name=certa(item)).click()
     com_link = sum(1 for i in ITENS if i.get("link"))
     expect(app.locator("#oficina-placar-numero")).to_have_text(f"Você acertou {TOTAL - com_link} de {TOTAL}")
+
+
+# --- consentimento ---------------------------------------------------------------
+
+def test_pergunta_o_consentimento_antes_do_primeiro_teste(app, api):
+    entrar(app, aceitar=False)
+    expect(app.locator("#screen-consentimento")).to_be_visible()
+    expect(app.locator("#screen-consentimento")).to_contain_text("sem o seu nome")
+    assert api.corpos("/oficina/resposta") == []  # nada enviado antes de aceitar
+    app.get_by_role("button", name="✅ Sim, aceitei participar").click()
+    expect(app.locator("#screen-teste")).to_be_visible()
+    expect(app.locator("#teste-fase")).to_have_text("Teste antes da oficina")
+    # guardado para esta pessoa: o teste DEPOIS não pergunta de novo
+    assert app.evaluate("loadState().oficinaAceite")["TESTE-1#7"] is True
+    app.evaluate("goHome()")
+    entrar(app, fase="pos", aceitar=False)
+    expect(app.locator("#screen-teste")).to_be_visible()
+
+
+def test_outra_pessoa_no_mesmo_celular_e_perguntada(app, api):
+    entrar(app, numero="7")
+    expect(app.locator("#screen-teste")).to_be_visible()
+    app.evaluate("goHome()")
+    entrar(app, numero="8", aceitar=False)
+    expect(app.locator("#screen-consentimento")).to_be_visible()
+
+
+def test_quem_nao_quer_participar_nao_envia_nada(app, api):
+    entrar(app, aceitar=False)
+    app.get_by_role("button", name="Não quero participar").click()
+    expect(app.locator("#screen-oficina-fim")).to_be_visible()
+    expect(app.locator("#oficina-fim-titulo")).to_have_text("👍 Tudo bem!")
+    expect(app.locator("#oficina-fim-texto")).to_contain_text("Nenhuma resposta foi enviada")
+    expect(app.locator("#btn-ir-sus")).to_be_hidden()
+    expect(app.locator("#oficina-placar")).to_be_hidden()
+    assert not (app.evaluate("loadState().oficinaAceite") or {}).get("TESTE-1#7")
+    assert api.corpos("/oficina/resposta") == [] and app.evaluate("(loadState().oficinaFila || []).length") == 0
+    # se mudar de ideia, a pergunta aparece de novo
+    app.evaluate("goHome()")
+    entrar(app, aceitar=False)
+    expect(app.locator("#screen-consentimento")).to_be_visible()
+
+
+def test_consentimento_pode_ser_ouvido(app, api):
+    entrar(app, aceitar=False)
+    app.locator("#screen-consentimento").get_by_role("button", name="🔊 Ouvir").click()
+    expect(app.locator("#screen-consentimento")).to_be_visible()

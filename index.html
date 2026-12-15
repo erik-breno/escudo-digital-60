@@ -467,6 +467,27 @@
       </button>
     </section>
 
+    <!-- TELA 6b: CONSENTIMENTO (antes do primeiro teste da pessoa) -->
+    <section id="screen-consentimento" class="card hidden" aria-labelledby="consentimento-titulo">
+      <span class="inst-tag">PET-IEG • Pesquisa</span>
+      <h2 id="consentimento-titulo">Antes do teste</h2>
+      <p>As respostas do teste e do questionário entram numa <strong>pesquisa da UFOPA</strong>, só com o seu número, <strong>sem o seu nome</strong>.</p>
+      <p class="consentimento-pergunta">A equipe leu para você o <strong>termo de participação</strong>, e você aceitou participar?</p>
+
+      <button class="btn btn-audio" type="button" onclick="falarConsentimento(this)">
+        🔊 Ouvir
+      </button>
+
+      <button class="btn btn-primary" type="button" id="btn-aceito" onclick="aceitarParticipacao()">
+        ✅ Sim, aceitei participar
+      </button>
+      <button class="btn btn-secondary" type="button" id="btn-nao-aceito" onclick="recusarParticipacao()">
+        Não quero participar
+      </button>
+
+      <p class="input-hint">Participar é livre. Se não quiser, você faz a oficina do mesmo jeito, sem o teste. Você pode desistir a qualquer momento: é só falar com a equipe.</p>
+    </section>
+
     <!-- TELA 7: TESTE DA OFICINA (sem mostrar a resposta certa) -->
     <section id="screen-teste" class="card hidden">
       <div class="progress-wrap">

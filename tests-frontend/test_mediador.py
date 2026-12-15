@@ -44,7 +44,7 @@ BOTOES_CITADOS = [
     "Participo de uma oficina do PET", "📝 Teste ANTES da oficina", "🎓 Teste DEPOIS da oficina",
     "1. Simulador de Golpes", "3. Emergência e Telefones", "📋 Testar com um exemplo de golpe",
     "Atender e ouvir a ligação", "🎯 Treinar só os que errei", "Gerar meu certificado",
-    "📢 Golpe da semana", "Como instalar",
+    "📢 Golpe da semana", "Como instalar", "✅ Sim, aceitei participar", "Não quero participar",
 ]
 
 
