@@ -6,16 +6,54 @@
 
 A contagem de uso e os dados das oficinas ficam num banco PostgreSQL gratuito do [Supabase](https://supabase.com).
 
-1. Crie uma conta e um projeto no Supabase (região **South America (São Paulo)**).
-2. No painel do projeto, abra **SQL Editor**, cole todo o arquivo [`backend/supabase/schema.sql`](../backend/supabase/schema.sql) e clique em **Run**.
-3. Em **Project Settings → API Keys**, copie a **chave secreta** (*secret key* `sb_secret_...` ou, nas contas antigas, a *service_role*).
-4. No Render, em **Environment**, crie:
-   - `SUPABASE_URL`: o endereço do projeto, por exemplo `https://abcdefgh.supabase.co`
-   - `SUPABASE_SERVICE_KEY`: a chave secreta do passo 3
+**Configurar (uma vez só, uns 15 minutos)**
 
-> 🔒 A chave secreta dá acesso total ao banco. Ela fica **só no Render**: nunca no `index.html`, no GitHub ou em mensagens. As tabelas têm RLS ligada e nenhuma regra pública, então a chave pública do Supabase não lê nada.
+1. Crie uma conta e um projeto no Supabase (região **South America (São Paulo)**). Use a conta do projeto PET ou de quem coordena, não uma conta pessoal que vai sumir quando a pessoa sair do grupo. Guarde a senha do banco que o Supabase pede (ela não é usada pelo app, mas serve para recuperar o projeto).
+2. No painel do projeto, abra **SQL Editor**, cole **todo** o arquivo [`backend/supabase/schema.sql`](../backend/supabase/schema.sql) e clique em **Run**. Deve aparecer *Success. No rows returned*.
+3. Copie duas coisas do Supabase:
+   - o **Project URL** (em **Project Settings → Data API**, ou no botão **Connect**, no topo): algo como `https://abcdefgh.supabase.co`;
+   - a **chave secreta** (em **Project Settings → API Keys**): a *secret key*, que começa com `sb_secret_` (nas contas antigas, a *service_role*). **Não** é a *publishable* nem a *anon*: essas são públicas e não leem nada.
+4. No Render, no serviço do Escudo, em **Environment → Add Environment Variable**, crie:
+   - `SUPABASE_URL` = o Project URL
+   - `SUPABASE_SERVICE_KEY` = a chave secreta
 
-Sem essas duas variáveis, o servidor continua funcionando com arquivos locais (bom para testar no computador).
+   Salve (**Save, rebuild, and deploy**). O Render reinicia o servidor em 1 ou 2 minutos.
+
+> 🔒 A chave secreta dá acesso total ao banco. Ela fica **só no Render**: nunca no `index.html`, no GitHub, em prints ou em mensagens. Se vazar, gere outra em **API Keys**, troque no Render e apague a antiga. As tabelas têm RLS ligada e nenhuma regra pública, então a chave pública do Supabase não lê nada.
+
+Sem essas duas variáveis, o servidor continua funcionando com arquivos locais (bom para testar no computador), mas no Render a contagem é apagada a cada publicação e o Modo Oficina recusa os códigos.
+
+**Conferir**
+
+5. Abra o [painel do PET](https://erik-breno.github.io/escudo-digital-60/painel/) com a senha `STATS_TOKEN`. O quadro **Banco de dados**, no topo, testa o endereço, o tipo da chave, as 4 tabelas, a permissão de gravar, o envio da contagem de uso e as oficinas ativas, e diz o que corrigir. O certo é: **✅ Tudo pronto: Supabase conectado.**
+   *(O mesmo resultado, em texto: `https://escudo-digital-60.onrender.com/diagnostico?token=SUA_SENHA`.)*
+
+| O quadro diz | O que fazer |
+|---|---|
+| Supabase não configurado | falta uma das variáveis do passo 4 (ou o Render ainda está reiniciando) |
+| Endereço do projeto: endereço do painel do site | use o Project URL (`https://....supabase.co`), não o endereço `supabase.com/dashboard/...` |
+| Chave do Supabase: chave PÚBLICA | troque pela chave secreta (`sb_secret_...`) |
+| Tabela ... não existe | rode o `schema.sql` inteiro de novo (passo 2) |
+| O Supabase recusou a chave | a chave foi copiada pela metade ou foi apagada no Supabase |
+| Não consegui conectar / demorou demais | confira o Project URL; ou o projeto foi **pausado** (abaixo) |
+
+**Teste de ponta a ponta (antes da primeira oficina)**
+
+6. No **SQL Editor**, cadastre uma oficina de teste:
+   ```sql
+   insert into oficinas (codigo, descricao) values ('TESTE-PET', 'Teste da equipe');
+   ```
+   Em até 1 minuto, `TESTE-PET` aparece em "Oficinas ativas", no painel.
+7. No celular, abra `https://erik-breno.github.io/escudo-digital-60/?oficina=TESTE-PET&participante=1`, faça o **teste antes**, depois o **teste depois** e o **SUS**.
+8. No painel, toque em **🔄 Atualizar** e filtre por `TESTE-PET`: deve aparecer 1 participante, com as notas e o SUS. A contagem de uso também sobe (é enviada ao banco a cada 30 segundos).
+9. Apague o teste, para ele não entrar nos resultados da pesquisa:
+   ```sql
+   delete from oficina_sus       where oficina = 'TESTE-PET';
+   delete from oficina_respostas where oficina = 'TESTE-PET';
+   delete from oficinas          where codigo  = 'TESTE-PET';
+   ```
+
+**Projeto pausado:** no plano gratuito, o Supabase pausa o projeto depois de uns 7 dias sem uso. Ele não perde os dados, mas o servidor deixa de gravar. **Na semana de cada oficina, abra o painel**: se o quadro acusar erro de conexão, entre no Supabase e clique em **Restore project** (leva alguns minutos).
 
 ## Relatório de uso (PET)
 
@@ -33,6 +71,7 @@ Endereço: **https://erik-breno.github.io/escudo-digital-60/painel/**. A senha �
 
 | Gráfico | O que mostra |
 |---|---|
+| Banco de dados (quadro no topo) | se o Supabase está configurado e pronto para a oficina, e o que corrigir se não estiver |
 | Uso por dia | quantas vezes o app foi aberto e quantas análises o Detetive fez em cada dia (dias sem uso entram com zero) |
 | Resultado das análises do Detetive | % das análises que deram risco alto, médio e baixo |
 | Acerto por pergunta: antes × depois | % de respostas certas em cada mensagem do teste, nas oficinas |
@@ -49,7 +88,7 @@ Também mostra a **taxa de cliques em links falsos** antes e depois. Dá para fi
 >
 > ⚠️ O painel precisa do servidor atualizado (ele passou a aceitar a senha no cabeçalho `Authorization`). Depois de enviar ao GitHub, confira se o Render publicou a versão nova (*Manual Deploy → Deploy latest commit*, se o deploy automático estiver desligado).
 
-> ⚠️ **Sem o Supabase**, a contagem fica num arquivo que o Render gratuito apaga a cada nova publicação. **Com o Supabase configurado (abaixo), os números ficam guardados de forma permanente.**
+> ⚠️ **Sem o Supabase**, a contagem fica num arquivo que o Render gratuito apaga a cada nova publicação. **Com o Supabase configurado (acima), os números ficam guardados de forma permanente.**
 
 ## Modo Oficina (pesquisa do PET)
 

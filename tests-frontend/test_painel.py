@@ -78,11 +78,31 @@ def relatorio_oficina(n=12):
     }
 
 
+def diagnostico_pronto():
+    return {"banco": "supabase", "pronto": True, "oficinas_ativas": ["CRAS-NOVA-2027", "UBS-CENTRO"], "verificacoes": [
+        {"id": "endereco", "situacao": "ok", "titulo": "Endereço do projeto", "detalhe": "abcdefgh.supabase.co"},
+        {"id": "chave", "situacao": "ok", "titulo": "Chave do Supabase", "detalhe": "É a chave secreta, como deve ser."},
+        {"id": "oficinas", "situacao": "ok", "titulo": "Oficinas ativas", "detalhe": "CRAS-NOVA-2027, UBS-CENTRO"},
+    ]}
+
+
+def diagnostico_com_problemas():
+    return {"banco": "supabase", "pronto": False, "oficinas_ativas": [], "verificacoes": [
+        {"id": "endereco", "situacao": "ok", "titulo": "Endereço do projeto", "detalhe": "abcdefgh.supabase.co"},
+        {"id": "chave", "situacao": "erro", "titulo": "Chave do Supabase",
+         "detalhe": "SUPABASE_SERVICE_KEY é a chave PÚBLICA (publishable ou anon). Troque pela chave SECRETA."},
+        {"id": "tabela_oficina_sus", "situacao": "erro", "titulo": "Tabela oficina_sus",
+         "detalhe": "A tabela oficina_sus não existe no banco. Rode o arquivo backend/supabase/schema.sql inteiro."},
+        {"id": "oficinas", "situacao": "aviso", "titulo": "Oficinas ativas", "detalhe": "Nenhuma oficina ativa."},
+    ]}
+
+
 class ServidorDoPainel:
     def __init__(self):
         self.uso = dados_de_uso()
         self.oficina = relatorio_oficina()
         self.oficina_status = 200
+        self.diagnostico = diagnostico_pronto()  # None = servidor antigo, sem /diagnostico
         self.pedidos = []
 
     def atender(self, route):
@@ -102,6 +122,8 @@ class ServidorDoPainel:
                                           "Content-Disposition": 'attachment; filename="escudo-digital-uso.csv"'})
         if caminho.startswith("/estatisticas"):
             return route.fulfill(status=200, json=self.uso, headers=CORS)
+        if caminho == "/diagnostico" and self.diagnostico is not None:
+            return route.fulfill(status=200, json=self.diagnostico, headers=CORS)
         if caminho.startswith("/oficina/relatorio"):
             if self.oficina_status != 200:
                 return route.fulfill(status=self.oficina_status, json={"detail": "O Modo Oficina não está disponível neste servidor."}, headers=CORS)
@@ -226,8 +248,42 @@ def test_sem_supabase_mostra_aviso_e_o_uso_continua(painel, servidor):
     expect(painel.locator("#uso-numeros .numero").first).to_be_visible()
     aviso = painel.locator("#oficina-aviso")
     expect(aviso).to_be_visible()
-    expect(aviso).to_contain_text("Supabase")
+    expect(aviso).to_contain_text("Banco de dados")
     expect(painel.locator("#oficina-conteudo")).to_be_hidden()
+
+
+def test_banco_pronto_mostra_uma_linha_so(painel, servidor):
+    entrar(painel)
+    resumo = painel.locator("#banco-resumo")
+    expect(resumo).to_have_text("✅ Tudo pronto: Supabase conectado. Oficinas ativas: CRAS-NOVA-2027, UBS-CENTRO.")
+    detalhes = painel.locator("#banco-detalhes")
+    expect(detalhes).to_be_visible()
+    assert detalhes.evaluate("(d) => d.open") is False  # detalhes guardados
+    expect(painel.locator("#banco-lista li")).to_have_count(3)
+
+
+def test_banco_com_problema_diz_o_que_corrigir(painel, servidor):
+    servidor.diagnostico = diagnostico_com_problemas()
+    entrar(painel)
+    expect(painel.locator("#banco-resumo")).to_have_text(
+        "❌ Faltam corrigir 2 coisas antes da oficina. Veja abaixo o que fazer.")
+    assert painel.locator("#banco-detalhes").evaluate("(d) => d.open") is True  # já aberto
+    itens = painel.locator("#banco-lista li")
+    expect(itens).to_have_count(4)
+    # não depende só do ícone: cada item diz em palavras se está certo ou não
+    expect(itens.nth(0)).to_contain_text("Endereço do projeto — Certo")
+    expect(itens.nth(1)).to_contain_text("Chave do Supabase — Corrigir")
+    expect(itens.nth(1)).to_contain_text("chave PÚBLICA")
+    expect(itens.nth(2)).to_contain_text("schema.sql")
+    expect(itens.nth(3)).to_contain_text("Oficinas ativas — Atenção")
+
+
+def test_servidor_antigo_sem_conferencia(painel, servidor):
+    servidor.diagnostico = None
+    entrar(painel)
+    expect(painel.locator("#banco-resumo")).to_contain_text("publique a versão nova no Render")
+    expect(painel.locator("#banco-detalhes")).to_be_hidden()
+    expect(painel.locator("#uso-numeros .numero").first).to_be_visible()  # o resto do painel funciona
 
 
 def test_sem_dados_ainda(painel, servidor):
@@ -261,6 +317,7 @@ def test_sem_lembrar_nao_guarda_a_senha(painel):
 def test_acessibilidade(browser, site, servidor, tema):
     contexto = browser.new_context(color_scheme=tema, viewport={"width": 1000, "height": 900})
     page = contexto.new_page()
+    servidor.diagnostico = diagnostico_com_problemas()  # mostra os três tipos de item
     try:
         page.route(f"{API}/**", servidor.atender)
         page.goto(f"{site}/painel/")

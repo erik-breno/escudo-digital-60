@@ -87,6 +87,7 @@ class Estatisticas:
     def __init__(self, arquivo: Optional[str], remoto=None):
         """remoto: ClienteSupabase (ou None para usar só o arquivo/memória)."""
         self.remoto = remoto
+        self.ultimo_erro: Optional[str] = None  # último envio ao Supabase que falhou (para o diagnóstico)
         self.arquivo = None if remoto else arquivo
         self.por_dia: Dict[str, Counter] = {}
         self.pendentes: Counter = Counter()  # (dia, chave) ainda não enviados ao Supabase
@@ -134,9 +135,11 @@ class Estatisticas:
         itens = [{"dia": dia, "chave": chave, "qtd": qtd} for (dia, chave), qtd in sorted(lote.items())]
         try:
             await self.remoto.rpc("registrar_uso", {"itens": itens})
+            self.ultimo_erro = None
         except Exception as e:
             # Sem conexão com o banco: guarda de volta e tenta na próxima vez
             self.pendentes.update(lote)
+            self.ultimo_erro = type(e).__name__
             logger.warning("Não foi possível enviar a contagem de uso ao Supabase: %s", e)
 
     async def salvar(self) -> None:

@@ -28,12 +28,14 @@ try:
     import privacidade
     import estatisticas as estat
     import oficina as ofc
+    import diagnostico as diag
     from supabase_db import ClienteSupabase
 except ModuleNotFoundError:  # servidor iniciado da raiz do projeto (uvicorn backend.main:app)
     from backend import verificacao
     from backend import privacidade
     from backend import estatisticas as estat
     from backend import oficina as ofc
+    from backend import diagnostico as diag
     from backend.supabase_db import ClienteSupabase
 
 load_dotenv()
@@ -133,6 +135,7 @@ RATE_LIMITS = {
     # Oficina: a turma toda costuma sair pelo MESMO IP (wi-fi do local)
     "oficina_entrar": [(30, 60)],        # por IP: dificulta adivinhar códigos
     "oficina": [(400, 60)],              # por IP: ~20 pessoas respondendo juntas
+    "diagnostico": [(10, 60)],           # por IP: cada conferência faz ~6 pedidos ao Supabase
 }
 GLOBAL_ANALYZE_LIMIT = (60, 60)          # todos os usuários juntos: teto de custo
 
@@ -487,6 +490,22 @@ async def oficina_relatorio(request: Request, token: str = "", oficina: str = ""
     if formato == "csv":
         return _csv_para_baixar(ofc.csv_participantes(relatorio), f"oficina-participantes{sufixo}.csv")
     return JSONResponse(content=relatorio, headers=SEM_CACHE)
+
+
+@app.get("/diagnostico")
+async def ver_diagnostico(request: Request, token: str = ""):
+    """Confere a configuração do banco (Supabase) e diz o que corrigir. Só para a equipe."""
+    _exigir_senha_da_equipe(request, token)
+    check_rate_limit(request, "diagnostico")
+    resultado = await diag.diagnosticar(
+        url=SUPABASE_URL,
+        chave=SUPABASE_SERVICE_KEY,
+        cliente=banco,
+        estatisticas=estatisticas,
+        material_ok=material_oficina is not None,
+        codigos_locais=getattr(repo_oficina, "codigos", None) if banco is None else None,
+    )
+    return JSONResponse(content=resultado, headers=SEM_CACHE)
 
 
 @app.get("/")

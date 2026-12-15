@@ -27,8 +27,10 @@ class ClienteSupabase:
         # Chaves antigas (JWT) também vão no Authorization; as novas (sb_secret_...) só no apikey
         if not chave.startswith("sb_"):
             headers["Authorization"] = f"Bearer {chave}"
+        # Aceita o endereço copiado com barra no fim ou com /rest/v1
+        url = url.strip().rstrip("/").removesuffix("/rest/v1").rstrip("/")
         self._http = httpx.AsyncClient(
-            base_url=url.rstrip("/") + "/rest/v1",
+            base_url=url + "/rest/v1",
             headers=headers,
             timeout=10.0,
             transport=transport,
@@ -66,6 +68,12 @@ class ClienteSupabase:
             if len(pagina) < PAGINA:
                 return linhas
             inicio += PAGINA
+
+    async def amostra(self, tabela: str) -> List[dict]:
+        """Busca no máximo 1 linha: serve para conferir se a tabela existe e se a chave lê."""
+        r = await self._http.get(f"/{tabela}", params={"select": "*", "limit": "1"})
+        r.raise_for_status()
+        return r.json()
 
     async def fechar(self) -> None:
         await self._http.aclose()

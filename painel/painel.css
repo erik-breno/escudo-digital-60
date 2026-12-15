@@ -85,6 +85,14 @@ input[type="password"], input[type="text"] {
 .filtro { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; }
 .filtro label { margin: 0; width: 100%; }
 .filtro input { max-width: 260px; }
+.banco { margin-top: 16px; }
+.banco h2 { margin-top: 0; }
+.banco summary { cursor: pointer; color: var(--botao); font-weight: 600; }
+.banco-resumo-ok, .banco-resumo-erro { font-weight: 600; }
+.verificacoes { list-style: none; padding: 0; margin: 10px 0 0; }
+.verificacoes li { display: grid; grid-template-columns: 1.8em 1fr; gap: 2px 6px; padding: 8px 0; border-top: 1px solid var(--grade); }
+.verificacoes .icone { grid-row: span 2; font-size: 1.1rem; }
+.verificacoes .detalhe { color: var(--texto-2); overflow-wrap: anywhere; }
 .aviso { background: var(--aviso-fundo); border-left: 5px solid var(--aviso-borda); padding: 10px 14px; border-radius: 0 8px 8px 0; }
 .baixar { display: flex; flex-wrap: wrap; gap: 8px; }
 .nota { font-size: 0.9rem; margin: 28px 0 40px; }

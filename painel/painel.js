@@ -669,10 +669,67 @@ async function carregarOficina() {
     conteudo.hidden = false;
   } catch (err) {
     aviso.textContent = err.status === 503
-      ? `Os resultados das oficinas não estão disponíveis: ${err.message} (o Supabase já foi configurado?)`
+      ? `Os resultados das oficinas não estão disponíveis: ${err.message} Veja o quadro "Banco de dados", no topo.`
       : err.message;
     aviso.hidden = false;
     conteudo.hidden = true;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Banco de dados: conferência da configuração do Supabase (/diagnostico)
+// ---------------------------------------------------------------------------
+const SITUACOES = {
+  ok: { icone: '✅', nome: 'Certo' },
+  aviso: { icone: '⚠️', nome: 'Atenção' },
+  erro: { icone: '❌', nome: 'Corrigir' },
+};
+
+function mostrarBanco(diag) {
+  const resumo = document.getElementById('banco-resumo');
+  const detalhes = document.getElementById('banco-detalhes');
+  const lista = document.getElementById('banco-lista');
+  const oficinas = diag.oficinas_ativas.length
+    ? `Oficinas ativas: ${diag.oficinas_ativas.join(', ')}.`
+    : 'Nenhuma oficina ativa cadastrada.';
+  if (diag.pronto) {
+    resumo.className = 'banco-resumo-ok';
+    resumo.textContent = `✅ Tudo pronto: ${diag.banco === 'supabase' ? 'Supabase conectado' : 'banco conferido'}. ${oficinas}`;
+  } else {
+    const n = diag.verificacoes.filter((v) => v.situacao === 'erro').length;
+    resumo.className = 'banco-resumo-erro';
+    resumo.textContent = `❌ ${n === 1 ? 'Falta corrigir 1 coisa' : `Faltam corrigir ${n} coisas`} antes da oficina. Veja abaixo o que fazer.`;
+  }
+  lista.replaceChildren(...diag.verificacoes.map((v) => {
+    const s = SITUACOES[v.situacao] || SITUACOES.aviso;
+    const li = document.createElement('li');
+    li.className = `situacao-${v.situacao}`;
+    const icone = document.createElement('span');
+    icone.className = 'icone';
+    icone.setAttribute('aria-hidden', 'true');
+    icone.textContent = s.icone;
+    const titulo = document.createElement('strong');
+    titulo.textContent = `${v.titulo} — ${s.nome}`;
+    const detalhe = document.createElement('span');
+    detalhe.className = 'detalhe';
+    detalhe.textContent = v.detalhe;
+    li.append(icone, titulo, detalhe);
+    return li;
+  }));
+  detalhes.hidden = false;
+  detalhes.open = !diag.pronto; // com problema, a lista já vem aberta
+}
+
+async function carregarBanco() {
+  const resumo = document.getElementById('banco-resumo');
+  try {
+    mostrarBanco(await (await pedir('/diagnostico')).json());
+  } catch (err) {
+    document.getElementById('banco-detalhes').hidden = true;
+    resumo.className = 'banco-resumo-erro';
+    resumo.textContent = err.status === 404
+      ? '⚠️ O servidor ainda não tem a conferência do banco: publique a versão nova no Render.'
+      : `⚠️ Não foi possível conferir o banco agora: ${err.message}`;
   }
 }
 
@@ -691,7 +748,7 @@ async function carregarTudo() {
       materialOficina = await (await fetch('../dados/oficina.json')).json();
     } catch (e) { /* sem os nomes das perguntas: usa o id */ }
   }
-  await carregarOficina();
+  await Promise.all([carregarBanco(), carregarOficina()]);
   document.getElementById('atualizado').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
