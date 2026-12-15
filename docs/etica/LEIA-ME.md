@@ -29,7 +29,9 @@ Confiram a lista atual na página do CEP-UFOPA; em geral pedem:
 - [ ] **Projeto detalhado:** justificativa, objetivos, participantes (pessoas com 60 anos ou mais que vão às oficinas; critérios de inclusão e de exclusão), procedimentos (oficina de ~2 horas; teste com 8 mensagens antes e depois; SUS com 10 itens), análise (médias, ganho, taxa de cliques em links, intervalos de confiança), riscos e benefícios, guarda e descarte. Use o [`dados-e-protecao.md`](dados-e-protecao.md).
 - [ ] **Folha de rosto**, gerada pela Plataforma Brasil e assinada pelo responsável da unidade da UFOPA.
 - [ ] **Termo de consentimento** (o rascunho desta pasta, revisado).
-- [ ] **Instrumentos de coleta:** as 8 mensagens do teste e as 10 frases do SUS, de [`dados/oficina.json`](../../dados/oficina.json), copiadas para um documento. Citem a versão em português do SUS usada como referência.
+- [ ] **Instrumentos de coleta:** as 8 mensagens do teste e as 10 frases do SUS, de [`dados/oficina.json`](../../dados/oficina.json), copiadas para um documento. As frases do SUS foram escritas em linguagem simples a partir da versão brasileira validada; citem as duas referências abaixo e expliquem a adaptação:
+  - BROOKE, J. SUS: a "quick and dirty" usability scale. In: JORDAN, P. W. et al. (ed.). *Usability Evaluation in Industry*. London: Taylor & Francis, 1996. p. 189–194.
+  - LOURENÇO, D. F.; CARMONA, E. V.; LOPES, M. H. B. M. Tradução e adaptação transcultural da System Usability Scale para o português do Brasil. *Aquichan*, v. 22, n. 2, e2228, 2022. DOI: [10.5294/aqui.2022.22.2.8](https://doi.org/10.5294/aqui.2022.22.2.8).
 - [ ] **Carta de anuência** de cada local das oficinas (CRAS, UBS, centro de convivência), assinada pela direção, autorizando a atividade.
 - [ ] **Cronograma** com a coleta **depois** da data prevista de aprovação.
 - [ ] **Orçamento** (impressões, transporte), mesmo que pequeno, dizendo quem paga.
