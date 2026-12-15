@@ -1,10 +1,13 @@
-const CACHE_NAME = 'escudo-digital-v26';
+// O número da versão fica em js/versao.js (o mesmo arquivo que a página usa)
+importScripts('./js/versao.js');
+const CACHE_NAME = `escudo-digital-${VERSAO_APP}`;
 const FONT_CACHE = 'escudo-digital-fontes-v1';
 const SHARE_CACHE = 'escudo-digital-compartilhado';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/estilo.css',
+  './js/versao.js',
   './js/base.js',
   './js/voz.js',
   './js/navegacao.js',
@@ -12,6 +15,7 @@ const ASSETS_TO_CACHE = [
   './js/golpe-semana.js',
   './js/conquistas.js',
   './js/contato.js',
+  './js/alerta-local.js',
   './js/detetive.js',
   './js/tarja.js',
   './js/oficina.js',
@@ -33,6 +37,13 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
   self.skipWaiting();
+});
+
+// A página pergunta a versão deste service worker (aviso de "versão nova")
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.tipo === 'versao' && event.ports[0]) {
+    event.ports[0].postMessage({ versao: VERSAO_APP });
+  }
 });
 
 self.addEventListener('activate', (event) => {

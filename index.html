@@ -41,6 +41,13 @@
     📵 Sem internet. O Simulador e a Emergência continuam funcionando.
   </div>
 
+  <div id="versao-banner" class="versao-banner hidden" role="status" aria-live="polite">
+    <span>🆕 Há uma versão nova do app.</span>
+    <button class="btn btn-primary btn-compact" id="btn-atualizar-app" type="button" onclick="atualizarApp()">
+      🔄 Atualizar agora
+    </button>
+  </div>
+
   <main class="container">
 
     <!-- TELA 1: INÍCIO -->
@@ -714,6 +721,7 @@
     <button class="btn btn-primary" id="btn-fechar-qr" type="button" onclick="fecharQrTelaCheia()">✖️ Fechar</button>
   </div>
 
+  <script src="./js/versao.js"></script>
   <script src="./js/base.js"></script>
   <script src="./js/voz.js"></script>
   <script src="./js/navegacao.js"></script>
@@ -721,6 +729,7 @@
   <script src="./js/golpe-semana.js"></script>
   <script src="./js/conquistas.js"></script>
   <script src="./js/contato.js"></script>
+  <script src="./js/alerta-local.js"></script>
   <script src="./js/detetive.js"></script>
   <script src="./js/tarja.js"></script>
   <script src="./js/oficina.js"></script>

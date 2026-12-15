@@ -471,16 +471,13 @@ async function analyzeMessage() {
     return;
   }
 
+  // Sem internet: conferência básica no próprio celular (alerta-local.js);
+  // a análise completa começa sozinha quando a conexão voltar
   if (!navigator.onLine) {
-    resultDiv.innerHTML = `
-      <div class="alert-box alert-warning">
-        <h3>📵 Você está sem internet</h3>
-        <p class="text-strong mb-0">O Detetive precisa de internet para analisar. Enquanto isso, <strong>não clique em links</strong> e não faça Pix. Na dúvida, ligue para seu banco ou para um familiar.</p>
-      </div>
-    `;
-    resultDiv.classList.remove('hidden');
+    mostrarAlertaSemInternet(resultDiv, rawText, !!uploadedImageBase64);
     return;
   }
+  analisePendente = false;
 
   resultDiv.innerHTML = `
     <div class="alert-box alert-warning">

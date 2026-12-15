@@ -133,10 +133,19 @@ def test_sem_internet(app, api):
     expect(app.locator("#offline-banner")).to_be_visible()
     app.locator("#suspect-input").fill("Oi, sou eu, troquei de número")
     app.locator("#btn-analyze").click()
-    expect(app.locator("#detective-result h3")).to_have_text("📵 Você está sem internet")
+    # Conferência básica no próprio celular
+    expect(app.locator("#detective-result h3")).to_have_text("⚠️ Atenção: encontramos sinais de alerta")
+    expect(app.locator("#alerta-sem-internet-sinais li")).to_have_text(["Diz que trocou de número ou de celular."])
     assert api.corpos("/analisar") == []
+    # A internet voltou: a análise completa começa sozinha
     app.context.set_offline(False)
     expect(app.locator("#offline-banner")).to_be_hidden()
+    expect(app.locator("#detective-result .risk-badge")).to_be_visible()
+    assert len(api.corpos("/analisar")) == 1
+    app.wait_for_timeout(300)
+    eventos = api.eventos()
+    assert ("analise_offline", "com_sinais") in eventos
+    assert ("analise_offline", "retomada") in eventos
 
 
 def test_exemplo_de_golpe_preenche_o_campo(app):

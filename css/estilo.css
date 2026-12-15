@@ -1033,6 +1033,28 @@ body.high-contrast .risk-badge {
   font-size: calc(16px * var(--font-scale));
 }
 
+.versao-banner {
+  background-color: var(--primary-light);
+  color: var(--text-main);
+  border-bottom: 2px solid var(--primary);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  font-weight: 700;
+  font-size: calc(16px * var(--font-scale));
+}
+.versao-banner .btn {
+  width: auto;
+  margin: 0;
+}
+body.high-contrast .versao-banner {
+  background-color: #000000;
+  border-bottom-color: #facc15;
+}
+
 .tech-detail {
   color: var(--text-muted);
   font-size: 0.85em;

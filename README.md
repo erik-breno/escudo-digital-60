@@ -17,13 +17,14 @@ Golpes por WhatsApp e SMS atingem com frequência o público 60+, que muitas vez
 - **Golpe da semana:** um aviso na tela inicial com um golpe que está circulando, os sinais de alerta, o que fazer e um exemplo para treinar. A equipe troca o golpe editando `dados/golpe-da-semana.json` (ver `dados/LEIA-ME.md`); o aviso some sozinho depois da data de validade.
 - **Treinar só os que errei:** o app guarda quais cenários a pessoa errou (acertou depois, sai da lista). No fim do treino e na tela inicial aparece "🎯 Treinar só os que errei (N)", que repete só esses, com placar próprio. A revisão não muda o placar da rodada nem o ponto onde o treino parou.
 - **Detetive de mensagens:** a pessoa cola um texto ou envia um print e a IA avalia o risco.
+- **Detetive sem internet:** sem conexão, o próprio celular faz uma conferência básica da mensagem, com as mesmas regras fixas da "segunda opinião" do servidor: pedido de Pix, de código ou senha, de instalar aplicativo, de foto de documento, links (e links que imitam banco ou governo), pressa e "troquei de número". Nada sai do celular. Quando a internet volta, a análise completa com a IA começa sozinha, se a pessoa ainda estiver no Detetive.
 - **Mostrar para o contato de confiança:** no resultado, "💬 Mostrar a mensagem para (nome)" abre o WhatsApp do familiar cadastrado com o resultado, o que fazer e a própria mensagem suspeita, com os links desligados (`site[.]com`, para ninguém tocar por engano). Se foi um print, o botão "📷 Mandar o print" envia a foto já com a tarja (nos celulares que compartilham arquivos). Sem contato cadastrado, o app oferece cadastrar alguém e volta ao resultado depois de salvar.
 - **Tarja nos prints:** antes de enviar, a pessoa passa o dedo sobre o nome, o CPF, o saldo e a conta e cobre com uma tarja preta. A tarja é gravada na própria imagem: só a foto coberta vai para a IA, e a original não sai do celular. O texto continua sendo mascarado automaticamente no servidor; no print, quem cobre é a própria pessoa (o app não lê o texto da imagem).
 - **Proteção de dados (LGPD):** CPF, CNPJ, telefone, e-mail, números de conta, chaves Pix (inclusive aleatórias e "Pix copia e cola") e nomes de pessoas em situações comuns ("meu nome é...", "Sr./Dona...", "Favorecido:") são mascarados no backend antes de chegar à IA. Nomes soltos, sem essas pistas, não são reconhecidos (ver `backend/privacidade.py`).
 - **Leitura em voz alta:** voz neural em português para quem tem dificuldade de leitura.
 - **Acessibilidade:** alto contraste e ajuste do tamanho da fonte.
 - **Emergência:** telefones oficiais gratuitos para denúncia e ajuda.
-- **PWA:** instalável no celular, com service worker. A tela **"Como instalar"** mostra o passo a passo para Android e iPhone, tem um botão "Instalar agora" quando o navegador permite e um **QR code** em tela cheia para projetar na oficina.
+- **PWA:** instalável no celular, com service worker. Se o app estiver aberto quando sai uma versão nova, aparece o aviso "🆕 Há uma versão nova do app" com o botão "Atualizar agora". A tela **"Como instalar"** mostra o passo a passo para Android e iPhone, tem um botão "Instalar agora" quando o navegador permite e um **QR code** em tela cheia para projetar na oficina.
 - **"A análise estava certa?":** a pessoa avalia o resultado do Detetive; se disser que errou, recebe uma orientação de segurança.
 - **Contagem anônima de uso:** números para o relatório do PET, sem guardar mensagens nem quem usou.
 - **Modo Oficina:** teste antes e depois da oficina (sem nome, só um número) e questionário SUS, com relatório para a pesquisa.
@@ -47,6 +48,7 @@ index.html + sw.js   ── HTTPS ──▶  FastAPI
 ```
 index.html            telas do app (só HTML)
 css/estilo.css        aparência (cores, letras, modo escuro, alto contraste)
+js/versao.js          número da versão do app (troque a cada publicação)
 js/base.js            configuração, dados salvos no celular, cenários, contagem de uso
 js/voz.js             letra, contraste e leitura em voz alta
 js/navegacao.js       troca de telas e início do app
@@ -54,6 +56,7 @@ js/simulador.js       simulador de golpes
 js/golpe-semana.js    aviso "Golpe da semana" da tela inicial
 js/conquistas.js      selos, níveis e certificado do simulador
 js/contato.js         contato de confiança
+js/alerta-local.js    conferência básica do Detetive sem internet
 js/detetive.js        Detetive de Golpes (texto, print, colar, ditar, resultado)
 js/tarja.js           tarja preta para cobrir dados pessoais no print
 js/oficina.js         Modo Oficina (teste antes/depois e questionário SUS)
@@ -65,7 +68,9 @@ dados/oficina.json    perguntas do teste da oficina e do questionário SUS
 sw.js                 funcionamento sem internet (PWA)
 ```
 
-Ao criar um arquivo novo de CSS, JS ou dados, inclua-o também na lista `ASSETS_TO_CACHE` do `sw.js` e troque o número em `CACHE_NAME`. Assim ele continua funcionando sem internet.
+Ao criar um arquivo novo de CSS, JS ou dados, inclua-o também na lista `ASSETS_TO_CACHE` do `sw.js`. Assim ele continua funcionando sem internet.
+
+A cada publicação que muda o app, troque o número em `js/versao.js` (ex.: `'v27'` → `'v28'`). Ele é usado pela página e pelo `sw.js`: o celular guarda a versão nova e, se o app estiver aberto na versão antiga, aparece o aviso "🆕 Há uma versão nova do app" com o botão "Atualizar agora".
 
 ## Tecnologias
 
@@ -104,7 +109,7 @@ cd tests-frontend && pip install -r requirements.txt && python -m playwright ins
 
 ## Relatório de uso (PET)
 
-O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, aberturas do golpe da semana, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
+O servidor conta, **por dia**, quantas vezes cada parte do app foi usada: aberturas, respostas do simulador, análises por nível de risco, avaliações "a análise estava certa?", ligações para os telefones de ajuda, compartilhamentos, toques nos links falsos do simulador, certificados gerados, revisões dos cenários errados, aberturas do golpe da semana, conferências feitas sem internet, avisos de versão nova, prints enviados com ou sem tarja e instalações do app. Não guarda IP, mensagens, prints, horário exato nem nada que identifique a pessoa.
 
 1. No Render, em **Environment**, crie a variável `STATS_TOKEN` com uma senha longa (só a equipe deve saber).
 2. Para ver os números: `https://escudo-digital-60.onrender.com/estatisticas?token=SUA_SENHA`

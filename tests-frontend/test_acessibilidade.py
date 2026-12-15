@@ -93,6 +93,19 @@ def _detetive_com_resultado(page):
     expect(page.locator("#detective-result .risk-badge")).to_be_visible()
 
 
+def _detetive_sem_internet(page):
+    page.evaluate("showScreen('screen-detective')")
+    page.context.set_offline(True)
+    page.locator("#suspect-input").fill("Mãe, troquei de número. Faz um Pix urgente pra mim?")
+    page.get_by_role("button", name="🔎 Analisar Agora").click()
+    expect(page.locator("#alerta-sem-internet")).to_be_visible()
+
+
+def _aviso_versao_nova(page):
+    page.evaluate("mostrarAvisoVersaoNova()")
+    expect(page.locator("#versao-banner")).to_be_visible()
+
+
 def _detetive_com_print(page):
     from test_tarja import PRINT, passar_o_dedo
     page.evaluate("showScreen('screen-detective')")
@@ -166,6 +179,8 @@ TELAS = {
     "fim-da-revisao": _fim_da_revisao,
     "detetive-com-resultado": _detetive_com_resultado,
     "detetive-com-print": _detetive_com_print,
+    "detetive-sem-internet": _detetive_sem_internet,
+    "aviso-versao-nova": _aviso_versao_nova,
     "emergencia": _emergencia,
     "conquistas": _conquistas,
     "certificado": _certificado,

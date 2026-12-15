@@ -122,10 +122,54 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==========================================
 // 6. REGISTRO DO PWA (SERVICE WORKER)
 // ==========================================
+// Aviso de "versão nova": o app pode ficar dias aberto no celular. Quando
+// chega um service worker novo, perguntamos a versão dele; se for diferente da
+// versão desta página, aparece o aviso com o botão "Atualizar agora".
+// (Quem abre o app depois da publicação já recebe a página nova: versões iguais,
+// nenhum aviso.)
+function versaoDoServiceWorker() {
+  return new Promise((resolve) => {
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) { resolve(null); return; }
+    const canal = new MessageChannel();
+    canal.port1.onmessage = (e) => resolve(e.data && e.data.versao);
+    sw.postMessage({ tipo: 'versao' }, [canal.port2]);
+    setTimeout(() => resolve(null), 3000);
+  });
+}
+
+function mostrarAvisoVersaoNova() {
+  const banner = document.getElementById('versao-banner');
+  if (!banner.classList.contains('hidden')) return;
+  banner.classList.remove('hidden');
+  trackEvent('versao_nova', 'aviso');
+}
+
+function atualizarApp() {
+  trackEvent('versao_nova', 'atualizou');
+  location.reload();
+}
+
 if ('serviceWorker' in navigator) {
+  // Na primeira instalação não há versão antiga: nada a avisar
+  const jaTinhaServiceWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    if (!jaTinhaServiceWorker) return;
+    const versao = await versaoDoServiceWorker();
+    if (versao && versao !== VERSAO_APP) mostrarAvisoVersaoNova();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(() => console.log('PWA registrado com sucesso!'))
+    // updateViaCache 'none': confere o sw.js e o versao.js sempre na internet
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        // Procura versão nova quando a pessoa volta ao app e a cada 30 minutos
+        const procurar = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') procurar();
+        });
+        setInterval(procurar, 30 * 60 * 1000);
+      })
       .catch((err) => console.error('Erro ao registrar PWA:', err));
   });
 }

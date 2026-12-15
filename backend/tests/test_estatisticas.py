@@ -246,3 +246,17 @@ def test_eventos_do_golpe_da_semana(client):
         assert _evento(client, "golpe_semana", detalhe).status_code == 204
     assert _evento(client, "golpe_semana", "outro").status_code == 400
     assert _total() == {"golpe_semana:aberto": 1, "golpe_semana:treino": 1, "golpe_semana:entendido": 1}
+
+
+def test_eventos_do_detetive_sem_internet(client):
+    for detalhe in ("com_sinais", "sem_sinais", "so_print", "retomada"):
+        assert _evento(client, "analise_offline", detalhe).status_code == 204
+    assert _evento(client, "analise_offline", "texto").status_code == 400
+    assert len(_total()) == 4
+
+
+def test_eventos_do_aviso_de_versao_nova(client):
+    assert _evento(client, "versao_nova", "aviso").status_code == 204
+    assert _evento(client, "versao_nova", "atualizou").status_code == 204
+    assert _evento(client, "versao_nova", "v28").status_code == 400
+    assert _total() == {"versao_nova:aviso": 1, "versao_nova:atualizou": 1}

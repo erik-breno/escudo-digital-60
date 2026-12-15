@@ -49,6 +49,10 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
     # cadastrar_contato: foi cadastrar alguém de confiança a partir do resultado
     "resultado_compartilhado": frozenset({"familiar", "contato", "print", "cadastrar_contato"}),
     "avaliacao": frozenset(f"{r}_{n}" for r in ("certa", "errada") for n in NIVEIS),
+    # Detetive sem internet: conferência básica no celular (contada quando a
+    # internet volta) e análise completa feita sozinha depois ("retomada")
+    "analise_offline": frozenset({"com_sinais", "sem_sinais", "so_print", "retomada"}),
+    "versao_nova": frozenset({"aviso", "atualizou"}),  # aviso de "Há uma versão nova do app"
     # contados pelo próprio servidor
     "analise": frozenset(NIVEIS),
     "analise_tipo": frozenset({"texto", "print", "texto_e_print"}),
@@ -60,7 +64,7 @@ EVENTOS: Dict[str, Optional[frozenset]] = {
 EVENTOS_DO_APP = frozenset(
     {"app_aberto", "simulador_resposta", "simulador_concluido", "simulador_link", "simulador_revisao", "certificado", "golpe_semana", "instalacao", "print_tarja",
      "emergencia_aberta",
-     "ligacao", "resultado_compartilhado", "avaliacao"}
+     "ligacao", "resultado_compartilhado", "avaliacao", "analise_offline", "versao_nova"}
 )
 
 DIAS_GUARDADOS = 400
