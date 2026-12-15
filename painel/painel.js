@@ -233,7 +233,8 @@ function graficoLinhas(tema, { titulo, subtitulo, dias, series }) {
 // ---------------------------------------------------------------------------
 // Gráfico 2: barras horizontais (uma ou duas séries por categoria)
 // ---------------------------------------------------------------------------
-function graficoBarras(tema, { titulo, subtitulo, categorias, series, maximo, sufixo = '', larguraRotulo = 150 }) {
+// intervalos (opcional): [inf, sup] de cada categoria da 1ª série, desenhado como uma linha fina
+function graficoBarras(tema, { titulo, subtitulo, categorias, series, maximo, sufixo = '', larguraRotulo = 150, intervalos = null }) {
   const L = 760;
   const porGrupo = series.length;
   const altBarra = 18;
@@ -259,12 +260,24 @@ function graficoBarras(tema, { titulo, subtitulo, categorias, series, maximo, su
     series.forEach((s, k) => {
       const v = s.valores[c];
       const y = y0 + k * (altBarra + vao);
+      const ic = k === 0 && intervalos ? intervalos[c] : null;
       const barra = barraH(m.esq, y, xv(v), altBarra, cores[k]);
-      barra.dataset.dica = JSON.stringify([cat.dica || cat.rotulo, `${s.nome ? `${s.nome}: ` : ''}${v === null ? 'sem respostas' : fmtNum(v) + sufixo}`]);
+      const linhasDica = [cat.dica || cat.rotulo, `${s.nome ? `${s.nome}: ` : ''}${v === null ? 'sem respostas' : fmtNum(v) + sufixo}`];
+      if (ic) linhasDica.push(`Intervalo de 95%: ${fmtNum(ic[0])}${sufixo} a ${fmtNum(ic[1])}${sufixo}`);
+      barra.dataset.dica = JSON.stringify(linhasDica);
       svg.appendChild(barra);
+      let fimDoValor = xv(v);
+      if (ic) {
+        // Intervalo de confiança: linha fina com traços nas pontas, no meio da barra
+        const yc = y + altBarra / 2;
+        const [x1, x2] = [m.esq + xv(ic[0]), m.esq + xv(ic[1])];
+        svg.appendChild(el('line', { x1, x2, y1: yc, y2: yc, stroke: tema.texto, 'stroke-width': 1.5, class: 'intervalo' }));
+        for (const x of [x1, x2]) svg.appendChild(el('line', { x1: x, x2: x, y1: yc - 5, y2: yc + 5, stroke: tema.texto, 'stroke-width': 1.5 }));
+        fimDoValor = Math.max(fimDoValor, xv(ic[1]));
+      }
       // Valor escrito no fim da barra (o laranja não depende só da cor)
       svg.appendChild(texto(v === null ? '—' : fmtNum(v) + sufixo, {
-        x: m.esq + xv(v) + 6, y: y + altBarra / 2 + 4, 'font-size': 12, fill: tema.texto,
+        x: m.esq + fimDoValor + 6, y: y + altBarra / 2 + 4, 'font-size': 12, fill: tema.texto,
       }));
     });
   });
@@ -413,7 +426,14 @@ function montarFigura(id, { desenhar, legendaTexto, tabela, arquivo }) {
   const det = document.createElement('details');
   const sum = document.createElement('summary');
   sum.textContent = 'Ver os números em tabela';
-  det.append(sum, montarTabela(tabela));
+  // Tabelas largas rolam para o lado no celular (e a área recebe o foco do teclado)
+  const rolagem = document.createElement('div');
+  rolagem.className = 'tabela-rolavel';
+  rolagem.tabIndex = 0;
+  rolagem.setAttribute('role', 'region');
+  rolagem.setAttribute('aria-label', `Tabela: ${area.querySelector('svg text')?.textContent || 'números do gráfico'}`);
+  rolagem.appendChild(montarTabela(tabela));
+  det.append(sum, rolagem);
   fig.replaceChildren(area, cap, acoes, det);
 }
 
@@ -565,6 +585,96 @@ function mostrarUso(dados) {
     }),
     legendaTexto: 'Parte das análises que saiu com cada nível de risco.',
     tabela: { cabecalho: ['Nível', 'Análises', '%'], linhas: niveis.map(([k, nome], i) => [nome, fmtInt(t[`analise:${k}`] || 0), fmtPct(valores[i])]) },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Seção: precisão do Detetive no uso real ("A análise estava certa?")
+// ---------------------------------------------------------------------------
+const NOMES_DOS_NIVEIS = [['alto', 'Risco alto'], ['medio', 'Risco médio'], ['baixo', 'Risco baixo']];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const fmtMes = (iso) => `${MESES[Number(iso.slice(5, 7)) - 1]}/${iso.slice(0, 4)}`;
+const fmtIntervalo = (ic) => (ic ? `${fmtPct(ic[0])} a ${fmtPct(ic[1])}` : '—');
+const POUCAS_RESPOSTAS = 30;
+
+function linhaDaTabelaDePrecisao(nome, d) {
+  return [nome, fmtInt(d.analises), fmtInt(d.avaliacoes), fmtInt(d.certa), fmtInt(d.errada),
+    fmtPct(d.concordancia_pct), fmtIntervalo(d.ic95_pct), fmtPct(d.taxa_resposta_pct)];
+}
+const CABECALHO_PRECISAO = ['', 'Análises', 'Responderam', 'Certa', 'Não estava certa', 'Concordância', 'Intervalo de 95%', 'Taxa de resposta'];
+
+function mostrarPrecisao(c) {
+  const aviso = document.getElementById('precisao-aviso');
+  const conteudo = document.getElementById('precisao-conteudo');
+  if (!c) { // servidor antigo, sem o cálculo
+    aviso.textContent = 'O servidor ainda não calcula a concordância: publique a versão nova no Render.';
+    aviso.hidden = false;
+    conteudo.hidden = true;
+    return;
+  }
+  aviso.hidden = true;
+  conteudo.hidden = false;
+  const nivel = c.por_nivel;
+  numeros('precisao-numeros', [
+    { valor: fmtPct(c.concordancia_pct), rotulo: 'Disseram que estava certa',
+      detalhe: c.ic95_pct ? `intervalo de 95%: ${fmtIntervalo(c.ic95_pct)}` : 'ninguém respondeu ainda' },
+    { valor: fmtInt(c.avaliacoes), rotulo: 'Pessoas que responderam',
+      detalhe: c.analises ? `${fmtPct(c.taxa_resposta_pct)} das ${fmtInt(c.analises)} análises` : 'sem análises ainda' },
+    { valor: fmtInt(nivel.baixo.errada), rotulo: 'Risco baixo, mas discordaram',
+      detalhe: 'possíveis golpes que passaram: o erro mais grave' },
+    { valor: fmtInt(nivel.alto.errada), rotulo: 'Risco alto, mas discordaram', detalhe: 'possíveis alarmes falsos' },
+  ]);
+
+  if (!c.avaliacoes) {
+    const vazio = 'Ninguém respondeu "A análise estava certa?" ainda.';
+    figuraVazia('fig-concordancia-nivel', vazio);
+    figuraVazia('fig-concordancia-mes', vazio);
+    return;
+  }
+
+  const poucas = (d) => (d.avaliacoes < POUCAS_RESPOSTAS ? ' · poucas respostas' : '');
+  montarFigura('fig-concordancia-nivel', {
+    arquivo: 'detetive-concordancia-por-nivel',
+    desenhar: (tema) => graficoBarras(tema, {
+      titulo: 'Detetive no uso real: "a análise estava certa?"',
+      subtitulo: `% de quem respondeu "sim", por nível de risco · ${fmtInt(c.avaliacoes)} respostas`,
+      categorias: NOMES_DOS_NIVEIS.map(([k, nome]) => ({
+        rotulo: `${nome} (n=${fmtInt(nivel[k].avaliacoes)})`,
+        dica: `${nome}: ${fmtInt(nivel[k].certa)} sim, ${fmtInt(nivel[k].errada)} não${poucas(nivel[k])}`,
+      })),
+      series: [{ nome: '', valores: NOMES_DOS_NIVEIS.map(([k]) => nivel[k].concordancia_pct) }],
+      intervalos: NOMES_DOS_NIVEIS.map(([k]) => nivel[k].ic95_pct),
+      maximo: 100,
+      sufixo: '%',
+      larguraRotulo: 160,
+    }),
+    legendaTexto: `A linha fina em cada barra é o intervalo de confiança de 95%. Com menos de ${POUCAS_RESPOSTAS} respostas (n), o número ainda muda muito.`,
+    tabela: {
+      cabecalho: ['Nível', ...CABECALHO_PRECISAO.slice(1)],
+      linhas: [...NOMES_DOS_NIVEIS.map(([k, nome]) => linhaDaTabelaDePrecisao(nome, nivel[k])), linhaDaTabelaDePrecisao('Todos', c)],
+    },
+  });
+
+  montarFigura('fig-concordancia-mes', {
+    arquivo: 'detetive-concordancia-por-mes',
+    desenhar: (tema) => graficoBarras(tema, {
+      titulo: 'Detetive no uso real, mês a mês',
+      subtitulo: '% de quem respondeu que a análise estava certa (todos os níveis)',
+      categorias: c.por_mes.map((m) => ({
+        rotulo: `${fmtMes(m.mes)} (n=${fmtInt(m.avaliacoes)})`,
+        dica: `${fmtMes(m.mes)}: ${fmtInt(m.certa)} sim, ${fmtInt(m.errada)} não${poucas(m)}`,
+      })),
+      series: [{ nome: '', valores: c.por_mes.map((m) => m.concordancia_pct) }],
+      intervalos: c.por_mes.map((m) => m.ic95_pct),
+      maximo: 100,
+      sufixo: '%',
+      larguraRotulo: 150,
+    }),
+    legendaTexto: 'Ajuda a ver se uma mudança no Detetive (ou um golpe novo circulando) mexeu na opinião de quem usa.',
+    tabela: {
+      cabecalho: ['Mês', ...CABECALHO_PRECISAO.slice(1)],
+      linhas: c.por_mes.map((m) => linhaDaTabelaDePrecisao(fmtMes(m.mes), m)),
+    },
   });
 }
 
@@ -740,7 +850,9 @@ async function carregarTudo() {
   const erro = document.getElementById('erro');
   erro.textContent = '';
   const res = await pedir('/estatisticas'); // senha errada: para aqui
-  mostrarUso(await res.json());
+  const uso = await res.json();
+  mostrarUso(uso);
+  mostrarPrecisao(uso.concordancia);
   document.getElementById('entrar').hidden = true;
   document.getElementById('painel').hidden = false;
   if (!materialOficina) {

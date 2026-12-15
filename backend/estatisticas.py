@@ -18,11 +18,12 @@ import csv
 import io
 import json
 import logging
+import math
 import os
 import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 logger = logging.getLogger("escudo.estatisticas")
 
@@ -69,6 +70,80 @@ EVENTOS_DO_APP = frozenset(
 
 DIAS_GUARDADOS = 400
 INTERVALO_GRAVACAO_S = 30
+
+
+# ---------------------------------------------------------------------------
+# Precisão do Detetive no uso real: respostas de "A análise estava certa?"
+# ---------------------------------------------------------------------------
+def wilson(acertos: int, n: int, z: float = 1.96) -> Optional[List[float]]:
+    """Intervalo de confiança de 95% de uma proporção (método de Wilson), em %."""
+    if n == 0:
+        return None
+    p = acertos / n
+    base = 1 + z * z / n
+    centro = (p + z * z / (2 * n)) / base
+    margem = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / base
+    return [round(100 * max(0.0, centro - margem), 1), round(100 * min(1.0, centro + margem), 1)]
+
+
+def _linha_de_concordancia(contagem: Counter, niveis) -> dict:
+    certa = sum(contagem.get(f"avaliacao:certa_{n}", 0) for n in niveis)
+    errada = sum(contagem.get(f"avaliacao:errada_{n}", 0) for n in niveis)
+    analises = sum(contagem.get(f"analise:{n}", 0) for n in niveis)
+    avaliacoes = certa + errada
+    return {
+        "analises": analises,
+        "avaliacoes": avaliacoes,
+        "certa": certa,
+        "errada": errada,
+        # das pessoas que responderam, quantas disseram que a análise estava certa
+        "concordancia_pct": round(100 * certa / avaliacoes, 1) if avaliacoes else None,
+        "ic95_pct": wilson(certa, avaliacoes),
+        # quantas análises receberam resposta (quem responde pode não representar todos)
+        "taxa_resposta_pct": round(100 * avaliacoes / analises, 1) if analises else None,
+    }
+
+
+def _bloco_de_concordancia(contagem: Counter) -> dict:
+    return {
+        **_linha_de_concordancia(contagem, NIVEIS),
+        "por_nivel": {n: _linha_de_concordancia(contagem, (n,)) for n in NIVEIS},
+    }
+
+
+def concordancia(por_dia: Dict[str, Counter]) -> dict:
+    """Concordância geral, por nível de risco e por mês (o mês é o do horário de Santarém)."""
+    total: Counter = Counter()
+    por_mes: Dict[str, Counter] = {}
+    for dia, contagens in por_dia.items():
+        total.update(contagens)
+        por_mes.setdefault(dia[:7], Counter()).update(contagens)
+    return {
+        **_bloco_de_concordancia(total),
+        "por_mes": [{"mes": mes, **_bloco_de_concordancia(por_mes[mes])} for mes in sorted(por_mes)],
+    }
+
+
+def csv_concordancia(dados: dict) -> str:
+    """Planilha: uma linha por mês e nível (mais o total), com o intervalo de confiança."""
+    saida = io.StringIO()
+    w = csv.writer(saida, delimiter=";")
+    w.writerow(["mes", "nivel", "analises", "avaliacoes", "certa", "errada",
+                "concordancia_pct", "ic95_inf_pct", "ic95_sup_pct", "taxa_resposta_pct"])
+
+    def numero(v):
+        return "" if v is None else str(v).replace(".", ",")  # vírgula: Excel em português
+
+    def linha(mes, nivel, d):
+        ic = d["ic95_pct"] or [None, None]
+        w.writerow([mes, nivel, d["analises"], d["avaliacoes"], d["certa"], d["errada"],
+                    numero(d["concordancia_pct"]), numero(ic[0]), numero(ic[1]), numero(d["taxa_resposta_pct"])])
+
+    for bloco, mes in [(dados, "total")] + [(m, m["mes"]) for m in dados["por_mes"]]:
+        linha(mes, "todos", bloco)
+        for nivel in NIVEIS:
+            linha(mes, nivel, bloco["por_nivel"][nivel])
+    return saida.getvalue()
 
 
 def chave_valida(evento: str, detalhe: Optional[str]) -> Optional[str]:
@@ -194,6 +269,7 @@ class Estatisticas:
             "ate": dias[-1] if dias else None,
             "total": dict(sorted(total.items())),
             "por_dia": {dia: dict(sorted(por_dia[dia].items())) for dia in dias},
+            "concordancia": concordancia(por_dia),
         }
 
     def csv(self, por_dia: Optional[Dict[str, Counter]] = None) -> str:

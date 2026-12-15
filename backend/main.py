@@ -384,6 +384,8 @@ async def ver_estatisticas(request: Request, formato: str = "json", token: str =
     por_dia = await _ler_do_banco(estatisticas.dados_por_dia())
     if formato == "csv":
         return _csv_para_baixar(estatisticas.csv(por_dia), "escudo-digital-uso.csv")
+    if formato == "concordancia":  # "A análise estava certa?" por mês e nível de risco
+        return _csv_para_baixar(estat.csv_concordancia(estat.concordancia(por_dia)), "detetive-concordancia.csv")
     return JSONResponse(content=estatisticas.resumo(por_dia), headers=SEM_CACHE)
 
 

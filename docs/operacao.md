@@ -74,6 +74,7 @@ Endereço: **https://erik-breno.github.io/escudo-digital-60/painel/**. A senha �
 | Banco de dados (quadro no topo) | se o Supabase está configurado e pronto para a oficina, e o que corrigir se não estiver |
 | Uso por dia | quantas vezes o app foi aberto e quantas análises o Detetive fez em cada dia (dias sem uso entram com zero) |
 | Resultado das análises do Detetive | % das análises que deram risco alto, médio e baixo |
+| Precisão do Detetive no uso real | das pessoas que responderam "A análise estava certa?", quantas disseram "sim", por nível de risco e mês a mês, com o intervalo de confiança de 95% (veja "Precisão do Detetive", abaixo) |
 | Acerto por pergunta: antes × depois | % de respostas certas em cada mensagem do teste, nas oficinas |
 | Acerto de cada participante: antes → depois | a nota de cada número de cartão no início e no fim (só quem fez os dois testes), em ordem de ganho |
 | Usabilidade (SUS) | quantas pessoas deram cada faixa de nota, com a média e a referência 68 |
@@ -157,4 +158,23 @@ python avaliacao/avaliar_detetive.py
 As instruções da IA levam exemplos já classificados (few-shot), que ficam em [`backend/exemplos_prompt.json`](../backend/exemplos_prompt.json). Para medir se eles ajudam, rode a medição com `--sem-exemplos` e sem essa opção, e compare.
 
 As 40 mensagens do repositório foram escritas pela equipe. Antes de publicar números, acrescente mensagens reais anonimizadas (veja o LEIA-ME da pasta).
+
+### No uso real: "A análise estava certa?"
+
+No fim de cada análise, o app pergunta **"A análise estava certa?"** (👍 sim / 👎 não). O servidor conta só a resposta e o nível de risco da análise, por dia: nada da mensagem nem de quem respondeu. O [painel do PET](https://erik-breno.github.io/escudo-digital-60/painel/) mostra, na seção **Precisão do Detetive no uso real**:
+
+| Número | O que é |
+|---|---|
+| **Concordância** | das pessoas que responderam, quantas disseram "sim". Vem com o **intervalo de confiança de 95%** (método de Wilson, o mesmo da medição com as mensagens classificadas) |
+| **Taxa de resposta** | quantas análises receberam resposta. Se for baixa, quem respondeu pode não representar todos |
+| **Risco baixo, mas discordaram** | a pessoa achou que era golpe e o Detetive disse risco baixo: **possíveis golpes que passaram**, o erro mais grave para o público 60+ |
+| **Risco alto, mas discordaram** | a pessoa achou que não era golpe: possíveis alarmes falsos (ou a pessoa não percebeu o golpe) |
+
+Por nível de risco e mês a mês. A planilha (**Concordância por mês e nível (CSV)**, ou `/estatisticas?formato=concordancia`) traz tudo com os intervalos, pronta para tabelas do relatório.
+
+**Como ler e relatar:**
+- **Concordância não é acurácia.** É a opinião de quem usou, e a pessoa também pode se enganar (por exemplo, achar que um golpe era seguro). Ela **complementa** a medição com as mensagens classificadas; não a substitui. No texto, use "concordância dos usuários com a análise", e não "acurácia".
+- **Olhe o n.** Com menos de 30 respostas num nível ou num mês, o intervalo fica largo e o número muda muito de um mês para outro. Relate sempre o n e o intervalo junto com a porcentagem.
+- **Compare antes e depois de mudar o Detetive** (as regras, as instruções da IA ou os exemplos): o gráfico mês a mês mostra se a opinião de quem usa mudou. Anote a data de cada mudança para poder explicar os meses.
+- Se "risco baixo, mas discordaram" subir, vale juntar exemplos desse tipo de mensagem (anonimizados) e acrescentar ao conjunto de [`backend/avaliacao`](../backend/avaliacao/LEIA-ME.md).
 

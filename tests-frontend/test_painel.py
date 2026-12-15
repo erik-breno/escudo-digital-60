@@ -5,6 +5,8 @@ Authorization (nunca no endereço).
 """
 
 import random
+import sys
+from collections import Counter
 from datetime import date, timedelta
 
 import pytest
@@ -12,6 +14,10 @@ from playwright.sync_api import expect
 
 from conftest import API, CORS, OFICINA, RAIZ
 from test_acessibilidade import verificar
+
+# O cálculo da concordância vem do próprio servidor: se o formato mudar lá, o teste acusa aqui
+sys.path.insert(0, str(RAIZ / "backend"))
+import estatisticas as estat_servidor  # noqa: E402
 
 SENHA = "senha-de-teste-123"
 ITENS = [t["id"] for t in OFICINA["teste"]]
@@ -34,13 +40,31 @@ def dados_de_uso(dias=20):
             "simulador_resposta:errada": aleatorio.randint(1, 10),
             "simulador_link:tocou": aleatorio.randint(0, 3),
             "simulador_link:nao_tocou": aleatorio.randint(2, 8),
+            "avaliacao:certa_alto": aleatorio.randint(0, 3),
+            "avaliacao:errada_alto": aleatorio.randint(0, 1),
+            "avaliacao:certa_medio": aleatorio.randint(0, 2),
+            "avaliacao:errada_medio": aleatorio.randint(0, 1),
+            "avaliacao:certa_baixo": aleatorio.randint(0, 1),
+            "avaliacao:errada_baixo": aleatorio.randint(0, 1),
         }
+    return montar_uso(por_dia)
+
+
+def montar_uso(por_dia):
+    """Resposta de /estatisticas, como o servidor monta (com a concordância)."""
     total = {}
     for contagem in por_dia.values():
         for k, v in contagem.items():
             total[k] = total.get(k, 0) + v
     dias_ord = sorted(por_dia)
-    return {"desde": dias_ord[0], "ate": dias_ord[-1], "total": total, "por_dia": por_dia}
+    return {"desde": dias_ord[0] if dias_ord else None, "ate": dias_ord[-1] if dias_ord else None,
+            "total": total, "por_dia": por_dia,
+            "concordancia": estat_servidor.concordancia({d: Counter(c) for d, c in por_dia.items()})}
+
+
+def pct_br(v):
+    """Como o painel escreve uma porcentagem (pt-BR, até 1 casa)."""
+    return f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
 
 
 def relatorio_oficina(n=12):
@@ -115,6 +139,8 @@ class ServidorDoPainel:
         caminho = req.url[len(API):]
         if caminho.startswith("/oficina/relatorio?formato="):
             return route.fulfill(status=200, body="\ufeffoficina;participante\n", headers={**CORS, "Content-Type": "text/csv"})
+        if caminho.startswith("/estatisticas?formato=concordancia"):
+            return route.fulfill(status=200, body="\ufeffmes;nivel\n", headers={**CORS, "Content-Type": "text/csv"})
         if caminho.startswith("/estatisticas?formato=csv"):
             return route.fulfill(status=200, body="\ufeffdia;app_aberto\n2027-03-20;5\n",
                                  headers={**CORS, "Content-Type": "text/csv; charset=utf-8",
@@ -287,7 +313,7 @@ def test_servidor_antigo_sem_conferencia(painel, servidor):
 
 
 def test_sem_dados_ainda(painel, servidor):
-    servidor.uso = {"desde": None, "ate": None, "total": {}, "por_dia": {}}
+    servidor.uso = montar_uso({})
     servidor.oficina = relatorio_oficina(0)
     entrar(painel)
     expect(painel.locator("#uso-periodo")).to_have_text("Ainda não há contagens guardadas.")
@@ -328,3 +354,69 @@ def test_acessibilidade(browser, site, servidor, tema):
         verificar(page, f"painel com gráficos ({tema})")
     finally:
         contexto.close()
+
+
+# --- precisão do Detetive no uso real ------------------------------------------
+
+def test_precisao_do_detetive(painel, servidor):
+    entrar(painel)
+    c = servidor.uso["concordancia"]
+    assert c["avaliacoes"] > 0
+    numeros = painel.locator("#precisao-numeros .numero")
+    expect(numeros.nth(0)).to_contain_text(f"{pct_br(c['concordancia_pct'])}Disseram que estava certa")
+    expect(numeros.nth(0)).to_contain_text(f"intervalo de 95%: {pct_br(c['ic95_pct'][0])} a {pct_br(c['ic95_pct'][1])}")
+    expect(numeros.nth(1)).to_contain_text(f"{c['avaliacoes']}Pessoas que responderam")
+    expect(numeros.nth(2)).to_contain_text(f"{c['por_nivel']['baixo']['errada']}Risco baixo, mas discordaram")
+
+    fig = painel.locator("#fig-concordancia-nivel")
+    expect(fig.locator("svg")).to_be_visible()
+    expect(fig.locator("svg line.intervalo")).to_have_count(3)  # um intervalo por nível
+    expect(fig.locator("svg")).to_contain_text(f"Risco alto (n={c['por_nivel']['alto']['avaliacoes']})")
+    linhas = fig.locator("tbody tr")
+    expect(linhas).to_have_count(4)  # 3 níveis + todos
+    expect(linhas.nth(3)).to_contain_text("Todos")
+    expect(linhas.nth(3)).to_contain_text(pct_br(c["concordancia_pct"]))
+    # um mês só (março de 2027)
+    expect(painel.locator("#fig-concordancia-mes tbody tr")).to_have_count(1)
+    expect(painel.locator("#fig-concordancia-mes tbody tr").first).to_contain_text("mar/2027")
+
+
+def test_precisao_mes_a_mes(painel, servidor):
+    servidor.uso = montar_uso({
+        "2027-01-15": {"analise:alto": 10, "avaliacao:certa_alto": 4, "avaliacao:errada_alto": 1},
+        "2027-02-03": {"analise:baixo": 4},  # sem respostas neste mês
+        "2027-03-10": {"analise:medio": 6, "avaliacao:certa_medio": 3, "avaliacao:errada_medio": 3},
+    })
+    entrar(painel)
+    linhas = painel.locator("#fig-concordancia-mes tbody tr")
+    expect(linhas).to_have_count(3)
+    expect(linhas.nth(0)).to_contain_text("jan/2027")
+    expect(linhas.nth(0)).to_contain_text("80%")
+    expect(linhas.nth(1)).to_contain_text("fev/2027")
+    expect(linhas.nth(1)).to_contain_text("—")  # sem número inventado
+    expect(linhas.nth(2)).to_contain_text("50%")
+    # o mês sem respostas não ganha linha de intervalo
+    expect(painel.locator("#fig-concordancia-mes svg line.intervalo")).to_have_count(2)
+
+
+def test_precisao_sem_respostas(painel, servidor):
+    servidor.uso = montar_uso({"2027-03-10": {"analise:alto": 3, "app_aberto": 9}})
+    entrar(painel)
+    expect(painel.locator("#fig-concordancia-nivel")).to_have_text('Ninguém respondeu "A análise estava certa?" ainda.')
+    expect(painel.locator("#precisao-numeros .numero").nth(0)).to_contain_text("ninguém respondeu ainda")
+
+
+def test_precisao_com_servidor_antigo(painel, servidor):
+    del servidor.uso["concordancia"]
+    entrar(painel)
+    expect(painel.locator("#precisao-aviso")).to_contain_text("publique a versão nova no Render")
+    expect(painel.locator("#precisao-conteudo")).to_be_hidden()
+    expect(painel.locator("#uso-numeros .numero").first).to_be_visible()
+
+
+def test_planilha_da_concordancia(painel, servidor):
+    entrar(painel)
+    with painel.expect_download() as baixado:
+        painel.get_by_role("button", name="⬇️ Concordância por mês e nível (CSV)").click()
+    assert baixado.value.suggested_filename == "detetive-concordancia.csv"
+    assert any(url.endswith("/estatisticas?formato=concordancia") for url, _ in servidor.pedidos)

@@ -53,6 +53,19 @@
         <p class="baixar"><button class="botao" type="button" data-csv="/estatisticas?formato=csv" data-nome="escudo-digital-uso">⬇️ Planilha do uso por dia (CSV)</button></p>
       </section>
 
+      <section aria-labelledby="titulo-precisao">
+        <h2 id="titulo-precisao">Precisão do Detetive no uso real</h2>
+        <p class="suave">Respostas de "A análise estava certa?", que aparece no fim de cada análise. É a opinião de quem usou o app,
+          não a resposta certa: complementa a medição com as mensagens já classificadas (veja o guia da equipe).</p>
+        <p id="precisao-aviso" class="aviso" hidden></p>
+        <div id="precisao-conteudo">
+          <div id="precisao-numeros" class="numeros"></div>
+          <figure class="cartao grafico" id="fig-concordancia-nivel"></figure>
+          <figure class="cartao grafico" id="fig-concordancia-mes"></figure>
+          <p class="baixar"><button class="botao" type="button" data-csv="/estatisticas?formato=concordancia" data-nome="detetive-concordancia">⬇️ Concordância por mês e nível (CSV)</button></p>
+        </div>
+      </section>
+
       <section aria-labelledby="titulo-oficinas">
         <h2 id="titulo-oficinas">Oficinas: teste antes × depois e SUS</h2>
         <form id="filtro" class="filtro">

@@ -111,6 +111,8 @@ input[type="password"], input[type="text"] {
 .grafico details { margin-top: 8px; }
 .grafico summary { cursor: pointer; color: var(--botao); font-weight: 600; }
 .vazio { color: var(--texto-2); font-style: italic; }
+.tabela-rolavel { overflow-x: auto; max-width: 100%; }
+.tabela-rolavel:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
 th, td { border-bottom: 1px solid var(--grade); padding: 4px 10px; text-align: left; }
 td.n { text-align: right; }
