@@ -5,6 +5,8 @@
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-funciona%20offline-5A0FC8?logo=pwa&logoColor=white)](https://erik-breno.github.io/escudo-digital-60/)
 
+🇺🇸 [Read in English](README.en.md)
+
 > PWA gratuita que ajuda pessoas idosas a reconhecer e evitar golpes no celular.
 > Projeto do **PET-IEG / UFOPA** (Santarém, PA), usado em oficinas com o público 60+.
 
