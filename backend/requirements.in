@@ -2,7 +2,7 @@
 # As versões testadas ficam em requirements.txt.
 fastapi
 uvicorn
-google-genai>=1.51.0
+google-genai>=3.11.1
 python-dotenv
 pydantic
 edge-tts
